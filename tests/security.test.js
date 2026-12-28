@@ -257,8 +257,24 @@ test('Phase 1: Live HTTP/WS security, CORS, cross-session, auth, rate limit, and
   assert.equal(healthRes.status, 200);
   assert.equal(healthRes.headers.get('x-content-type-options'), 'nosniff');
   assert.equal(healthRes.headers.get('x-frame-options'), 'SAMEORIGIN');
-  assert.match(healthRes.headers.get('content-security-policy') || '', /default-src 'self'/);
+  const csp = healthRes.headers.get('content-security-policy') || '';
+  assert.match(csp, /default-src 'self'/);
+  assert.match(csp, /style-src 'self'(;|$)/);
+  assert.match(csp, /font-src 'self'(;|$)/);
+  assert.match(csp, /form-action 'self'(;|$)/);
+  assert.equal(csp.includes("'unsafe-inline'"), false, 'CSP must not allow unsafe-inline');
   assert.match(healthRes.headers.get('permissions-policy') || '', /camera=\(self\)/);
+
+  // Verify zero inline style attributes or <style> tags remain in public/
+  const fs = await import('node:fs');
+  const path = await import('node:path');
+  const publicDir = path.join(process.cwd(), 'public');
+  for (const name of fs.readdirSync(publicDir)) {
+    if (!/\.(html|js|mjs|css)$/.test(name)) continue;
+    const content = fs.readFileSync(path.join(publicDir, name), 'utf8');
+    assert.equal(/\bstyle\s*=/.test(content), false, `Found inline style= in public/${name}`);
+    assert.equal(/<style\b/i.test(content), false, `Found <style> block in public/${name}`);
+  }
 
   const fbCfg = await reqJson('/api/v1/config/firebase');
   assert.equal(fbCfg.status, 200);
