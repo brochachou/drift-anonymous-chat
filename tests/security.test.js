@@ -158,6 +158,43 @@ test('Phase 1: Wildcard CORS origin is rejected during config validation', async
   assert.notEqual(code, 0, 'Wildcard ALLOWED_ORIGINS must be rejected');
 });
 
+test('Production UI gating: /api/v1/health sets sandboxDevToolsEnabled=false in production', async (t) => {
+  const prodPort = 8099;
+  const prodProc = spawn('node', ['server.js'], {
+    env: {
+      PATH: process.env.PATH,
+      PORT: String(prodPort),
+      NODE_ENV: 'production',
+      ALLOW_EPHEMERAL_SECRETS: 'true',
+      AGE_ASSURANCE_ADAPTER: 'sandbox_test',
+    },
+    stdio: ['ignore', 'pipe', 'pipe'],
+  });
+  t.after(() => prodProc.kill('SIGTERM'));
+
+  await new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error('Prod test server boot timeout')), 5000);
+    prodProc.stdout.on('data', (chunk) => {
+      if (chunk.toString().includes('Drift server')) {
+        clearTimeout(timer);
+        resolve();
+      }
+    });
+    prodProc.on('exit', (code) => {
+      if (code !== null && code !== 0) {
+        clearTimeout(timer);
+        reject(new Error(`Prod server exited early (${code})`));
+      }
+    });
+  });
+
+  const res = await fetch(`http://localhost:${prodPort}/api/v1/health`);
+  assert.equal(res.status, 200);
+  const data = await res.json();
+  assert.equal(data.sandboxDevToolsEnabled, false, 'Sandbox dev controls must be hidden in production');
+  assert.equal(data.ageAssuranceMode, 'sandbox');
+});
+
 test('Phase 1: RS256 Firebase ID token verification rejects invalid, expired, and oversized lifetime tokens', async () => {
   const { verifyFirebaseIdToken } = await import('../server/middleware/auth.js');
   const { firebaseConfig } = await import('../server/config.js');

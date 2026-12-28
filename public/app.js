@@ -11,6 +11,18 @@ const LANGUAGES = [
   ['ja', 'Japanese'], ['other', 'Other'],
 ];
 
+const INTENTION_LABELS = {
+  general: 'General conversation',
+  friendship: 'Friendship',
+  dating: 'Dating',
+};
+
+const SEEKING_LABELS = {
+  any: 'Any (mutual)',
+  women: 'Women',
+  men: 'Men',
+};
+
 const REPORT_CATEGORIES = [
   ['suspected_minor', 'Suspected minor (under 18)'],
   ['grooming_or_exploitation', 'Grooming or exploitation'],
@@ -21,6 +33,23 @@ const REPORT_CATEGORIES = [
   ['spam', 'Spam or scam'],
   ['other', 'Other safety concern'],
 ];
+
+const ICONS = {
+  chatBubble: '<svg class="icon-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>',
+  video: '<svg class="icon-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></svg>',
+  shield: '<svg class="trust-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>',
+  lock: '<svg class="trust-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>',
+  userX: '<svg class="trust-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="18" y1="8" x2="23" y2="13"/><line x1="23" y1="8" x2="18" y2="13"/></svg>',
+  eyeOff: '<svg class="trust-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg>',
+  mic: '<svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>',
+  micOff: '<svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="1" y1="1" x2="23" y2="23"/><path d="M9 9v3a3 3 0 0 0 5.12 2.12M15 9.34V4a3 3 0 0 0-5.94-.6"/><path d="M17 16.95A7 7 0 0 1 5 12v-2m14 0v2a7 7 0 0 1-.11 1.23"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>',
+  cam: '<svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></svg>',
+  camOff: '<svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 16v1a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h2m5.66 0H14a2 2 0 0 1 2 2v3.34l1 1L23 7v10"/><line x1="1" y1="1" x2="23" y2="23"/></svg>',
+  flag: '<svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg>',
+  send: '<svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>',
+  alert: '<svg class="icon-xl" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>',
+  close: '<svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>',
+};
 
 const state = {
   path: window.location.pathname || '/',
@@ -34,13 +63,22 @@ const state = {
     language: 'en',
     interests: ['General'],
   },
+  // Server health & capabilities (never fabricated)
+  healthLoaded: false,
+  serverOffline: false,
   onlineStats: { activeSessions: 0, queueACount: 0, queueBCount: 0, activeTextChats: 0, activeVideoChats: 0 },
+  ageAssuranceMode: 'provider',
+  sandboxDevToolsEnabled: false,
+  // Consent modal
   consentModalMode: null,
   consentChecks: { adult: false, terms: false, privacy: false },
+  // Session & matchmaking
   sessionId: null,
   session: null,
   challenge: null,
   waitEstimateSeconds: null,
+  findingNext: false,
+  partnerEnded: false,
   errorMessage: '',
   bypassResult: null,
   busy: false,
@@ -56,9 +94,11 @@ const state = {
   reportCategory: 'suspected_minor',
   reportDesc: '',
   reportEndConv: true,
+  reportSubmitting: false,
   reportResult: null,
   reportError: '',
   // Public report
+  pubReportSubmitting: false,
   pubReportDone: null,
   pubReportError: '',
   // Video
@@ -68,6 +108,7 @@ const state = {
   micEnabled: true,
   rtcState: 'idle',
   mediaError: '',
+  mediaErrorType: '', // 'camera_denied' | 'mic_denied' | 'no_device' | 'generic'
   // Admin
   adminFb: null,
   adminUser: null,
@@ -99,11 +140,24 @@ function esc(str) {
     .replaceAll("'", '&#39;');
 }
 
+function languageLabel(code) {
+  return LANGUAGES.find(([c]) => c === code)?.[1] || code;
+}
+
 async function apiFetch(url, options = {}, { useSession = false, authToken = null } = {}) {
   const headers = { 'Content-Type': 'application/json', ...(options.headers || {}) };
   if (useSession && state.sessionId) headers['X-Session-Id'] = state.sessionId;
   if (authToken) headers['Authorization'] = `Bearer ${authToken}`;
-  const res = await fetch(url, { ...options, headers });
+  let res;
+  try {
+    res = await fetch(url, { ...options, headers });
+  } catch {
+    state.serverOffline = true;
+    const err = new Error('Unable to reach Drift right now. Please check your connection and try again.');
+    err.status = 0;
+    throw err;
+  }
+  state.serverOffline = false;
   let data = null;
   try { data = await res.json(); } catch {}
   if (!res.ok) {
@@ -115,14 +169,39 @@ async function apiFetch(url, options = {}, { useSession = false, authToken = nul
   return data;
 }
 
+function updateHeaderOnlineCount() {
+  const pill = document.getElementById('header-online-pill');
+  const countEl = document.getElementById('header-online-num');
+  if (!pill) return;
+  if (state.healthLoaded && !state.serverOffline) {
+    pill.hidden = false;
+    if (countEl) countEl.textContent = String(state.onlineStats.activeSessions ?? 0);
+  } else {
+    pill.hidden = true;
+  }
+}
+
 async function fetchHealthStats() {
   try {
     const h = await apiFetch('/api/v1/health');
+    state.healthLoaded = true;
+    state.serverOffline = false;
     if (h.stats) state.onlineStats = h.stats;
     if (h.videoSafety) state.videoSafety = h.videoSafety;
-    const countEl = document.getElementById('header-online-num');
-    if (countEl) countEl.textContent = String(state.onlineStats.activeSessions ?? 0);
-  } catch {}
+    if (h.ageAssuranceMode) state.ageAssuranceMode = h.ageAssuranceMode;
+    state.sandboxDevToolsEnabled = Boolean(h.sandboxDevToolsEnabled);
+    updateHeaderOnlineCount();
+    if (state.path === '/' && !state.consentModalMode) {
+      const offlineBanner = document.getElementById('server-offline-banner');
+      if (offlineBanner) render();
+    }
+  } catch (err) {
+    if (err?.status === 0 || (err?.status >= 500 && err?.status < 600)) {
+      state.serverOffline = true;
+      updateHeaderOnlineCount();
+      if (!state.consentModalMode && !state.reportOpen && state.path === '/') render();
+    }
+  }
 }
 
 function navigate(nextPath) {
@@ -144,6 +223,17 @@ window.addEventListener('popstate', () => {
   render();
 });
 
+window.addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape') return;
+  if (state.consentModalMode) {
+    state.consentModalMode = null;
+    render();
+  } else if (state.reportOpen && !state.reportSubmitting) {
+    state.reportOpen = false;
+    render();
+  }
+});
+
 function startPolling() {
   clearInterval(pollTimer);
   pollTimer = setInterval(async () => {
@@ -153,11 +243,12 @@ function startPolling() {
       state.session = res.session;
       state.waitEstimateSeconds = res.waitEstimateSeconds;
       if (res.aggregate) {
+        state.healthLoaded = true;
         state.onlineStats = res.aggregate;
-        const countEl = document.getElementById('header-online-num');
-        if (countEl) countEl.textContent = String(state.onlineStats.activeSessions ?? 0);
+        updateHeaderOnlineCount();
       }
       if (state.path === '/chat/text' || state.path === '/chat/video') {
+        if (isMatchedVerified()) state.findingNext = false;
         if (!isMatchedVerified()) render();
         if (state.path === '/chat/video' && isMatchedVerified() && !sigWs) {
           startVideoSignalling();
@@ -166,6 +257,7 @@ function startPolling() {
     } catch (err) {
       if (err.status === 404) {
         clearSessionLocal();
+        state.errorMessage = 'Your temporary session expired. Start a new chat when ready.';
         render();
       }
     }
@@ -180,11 +272,19 @@ function clearSessionLocal() {
   state.sessionId = null;
   state.session = null;
   state.challenge = null;
+  state.waitEstimateSeconds = null;
+  state.findingNext = false;
+  state.partnerEnded = false;
   state.messages = [];
+  state.partnerTyping = false;
   state.safetyBanner = null;
   state.bypassResult = null;
   state.errorMessage = '';
   state.confirmStop = false;
+  state.chatInput = '';
+  state.wsStatus = 'disconnected';
+  state.mediaError = '';
+  state.mediaErrorType = '';
 }
 
 function isMatchedVerified() {
@@ -210,6 +310,7 @@ async function connectChatWs() {
   } catch (err) {
     state.wsStatus = 'disconnected';
     state.errorMessage = err.message || 'Unable to establish secure chat connection.';
+    render();
     return;
   }
   const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
@@ -217,6 +318,7 @@ async function connectChatWs() {
 
   chatWs.onopen = () => {
     state.wsStatus = 'connected';
+    state.errorMessage = '';
     if (state.path === '/chat/text' || state.path === '/chat/video') render();
   };
 
@@ -229,11 +331,14 @@ async function connectChatWs() {
       state.messages = [];
       state.safetyBanner = null;
       state.partnerTyping = false;
+      state.partnerEnded = false;
+      state.findingNext = false;
       state.confirmStop = false;
       if (state.path === '/chat/video') startVideoSignalling();
     } else if (data.type === 'partner_disconnected') {
       state.partnerTyping = false;
-      state.safetyBanner = { level: 'info', text: data.reason || 'Stranger has disconnected.' };
+      state.partnerEnded = true;
+      state.safetyBanner = { level: 'info', text: data.reason || 'Your partner has disconnected.' };
       cleanupPeer();
     } else if (data.type === 'typing') {
       state.partnerTyping = Boolean(data.isTyping);
@@ -249,7 +354,7 @@ async function connectChatWs() {
       state.safetyBanner = { level: 'critical', text: data.reason };
       cleanupPeer();
     } else if (data.type === 'error') {
-      state.errorMessage = data.message || 'Connection error.';
+      state.safetyBanner = { level: 'medium', text: data.message || 'Connection error.' };
     }
     render();
     scrollTranscript();
@@ -258,6 +363,9 @@ async function connectChatWs() {
   chatWs.onclose = () => {
     state.wsStatus = 'disconnected';
     chatWs = null;
+    if ((state.path === '/chat/text' || state.path === '/chat/video') && state.sessionId) {
+      render();
+    }
   };
 }
 
@@ -271,8 +379,10 @@ async function beginQueueFirstSession(mode) {
   state.errorMessage = '';
   state.bypassResult = null;
   state.confirmStop = false;
+  state.partnerEnded = false;
+  state.findingNext = false;
   state.preferences.mode = mode;
-  render();
+  navigate(mode === 'video' ? '/chat/video' : '/chat/text');
   try {
     const created = await apiFetch('/api/v1/sessions/create', {
       method: 'POST',
@@ -280,7 +390,10 @@ async function beginQueueFirstSession(mode) {
     });
     state.sessionId = created.sessionId;
     state.session = created.session;
-    if (created.aggregate) state.onlineStats = created.aggregate;
+    if (created.aggregate) {
+      state.healthLoaded = true;
+      state.onlineStats = created.aggregate;
+    }
     startPolling();
     connectChatWs();
 
@@ -289,10 +402,8 @@ async function beginQueueFirstSession(mode) {
       state.challenge = started.challenge;
       state.session = started.session;
     }
-    navigate(mode === 'video' ? '/chat/video' : '/chat/text');
   } catch (err) {
-    state.errorMessage = err.message || 'Unable to start session.';
-    navigate(mode === 'video' ? '/chat/video' : '/chat/text');
+    state.errorMessage = err.message || 'Unable to start a conversation right now.';
   } finally {
     state.busy = false;
     render();
@@ -314,7 +425,7 @@ async function submitSandboxAgeCheck(outcome) {
     if (state.path === '/chat/video' && isMatchedVerified()) startVideoSignalling();
   } catch (err) {
     if (err.payload?.session) state.session = err.payload.session;
-    state.errorMessage = err.payload?.reason || err.message || 'Verification rejected.';
+    state.errorMessage = err.payload?.reason || err.message || 'Verification could not be completed.';
   } finally {
     state.busy = false;
     render();
@@ -330,11 +441,64 @@ async function retryAgeCheck() {
     state.challenge = res.challenge;
     state.session = res.session;
   } catch (err) {
-    state.errorMessage = err.message;
+    state.errorMessage = err.message || 'Unable to start a new age check.';
   } finally {
     state.busy = false;
     render();
   }
+}
+
+async function findNextStranger({ blockPair = false } = {}) {
+  if (!state.sessionId) return;
+  state.findingNext = true;
+  state.partnerEnded = false;
+  state.confirmStop = false;
+  state.messages = [];
+  state.partnerTyping = false;
+  state.safetyBanner = null;
+  state.errorMessage = '';
+  cleanupPeer();
+  render();
+
+  try {
+    if (blockPair) {
+      await apiFetch(
+        '/api/v1/matchmaking/leave',
+        { method: 'POST', body: JSON.stringify({ blockPair: true }) },
+        { useSession: true }
+      );
+    }
+    const res = await apiFetch(
+      '/api/v1/matchmaking/join',
+      { method: 'POST', body: '{}' },
+      { useSession: true }
+    );
+    state.session = res.session;
+    state.waitEstimateSeconds = res.waitEstimateSeconds ?? null;
+    if (isMatchedVerified()) {
+      state.findingNext = false;
+      if (state.path === '/chat/video') startVideoSignalling();
+    }
+  } catch (err) {
+    state.findingNext = false;
+    state.errorMessage = err.message || 'Could not find a new match right now.';
+  }
+  render();
+}
+
+async function leaveSessionAndGoHome() {
+  if (state.sessionId) {
+    try {
+      await apiFetch(
+        '/api/v1/matchmaking/leave',
+        { method: 'POST', body: JSON.stringify({ terminateSession: true }) },
+        { useSession: true }
+      );
+    } catch {}
+  }
+  clearSessionLocal();
+  fetchHealthStats();
+  navigate('/');
 }
 
 // --- WebRTC ---
@@ -355,9 +519,16 @@ function stopAllMedia() {
 
 async function requestCameraAndMic() {
   state.mediaError = '';
+  state.mediaErrorType = '';
+  if (!navigator.mediaDevices?.getUserMedia) {
+    state.mediaErrorType = 'no_device';
+    state.mediaError = 'Your browser does not support camera and microphone access. You can still use text chat.';
+    render();
+    return;
+  }
   try {
     localStream = await navigator.mediaDevices.getUserMedia({
-      video: { width: { ideal: 640 }, height: { ideal: 480 }, facingMode: 'user' },
+      video: { width: { ideal: 1280 }, height: { ideal: 720 }, facingMode: 'user' },
       audio: true,
     });
     state.mediaReady = true;
@@ -370,9 +541,19 @@ async function requestCameraAndMic() {
       startVideoSignalling();
     }
   } catch (err) {
-    state.mediaError = err.name === 'NotAllowedError'
-      ? 'Camera or microphone permission denied.'
-      : 'Could not access camera/microphone on this device.';
+    if (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError') {
+      state.mediaErrorType = 'camera_denied';
+      state.mediaError = 'Camera or microphone permission was denied. Allow access in your browser site settings and try again, or continue using text chat.';
+    } else if (err.name === 'NotFoundError' || err.name === 'DevicesNotFoundError') {
+      state.mediaErrorType = 'no_device';
+      state.mediaError = 'No camera or microphone was detected on this device. You can still continue with text chat.';
+    } else if (err.name === 'NotReadableError') {
+      state.mediaErrorType = 'generic';
+      state.mediaError = 'Your camera or microphone is already in use by another app. Close it and try again.';
+    } else {
+      state.mediaErrorType = 'generic';
+      state.mediaError = 'Could not access your camera or microphone. You can retry or continue with text chat.';
+    }
     render();
   }
 }
@@ -415,7 +596,7 @@ async function startVideoSignalling() {
     );
     ticket = issued.ticket;
   } catch (err) {
-    state.mediaError = err.message || 'Signalling ticket denied.';
+    state.mediaError = err.message || 'Video connection could not be authorized.';
     state.rtcState = 'failed';
     cleanupPeer();
     render();
@@ -451,7 +632,7 @@ async function startVideoSignalling() {
     } else if (data.type === 'ice-candidate' && data.candidate) {
       try { await peerConn.addIceCandidate(new RTCIceCandidate(data.candidate)); } catch {}
     } else if (data.type === 'error') {
-      state.mediaError = data.message || 'Signalling blocked.';
+      state.mediaError = data.message || 'Video signalling unavailable.';
       state.rtcState = 'failed';
       render();
     }
@@ -521,27 +702,28 @@ async function loadAdminOverview() {
 
 // --- Views ---
 function renderHeader() {
+  const showOnline = state.healthLoaded && !state.serverOffline;
   return `
     <header class="site-header">
       <div class="header-inner">
-        <div class="brand-wrap">
-          <button class="brand" data-nav="/" aria-label="Drift home">
-            <span class="brand-icon">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
-              </svg>
-            </span>
-            <span class="brand-word">drift</span>
+        <div class="brand-group">
+          <button class="brand-btn" data-nav="/" aria-label="Drift home">
+            <span class="brand-mark">${ICONS.chatBubble}</span>
+            <span class="brand-name">drift</span>
           </button>
-          <span class="tagline-tilt">Talk to strangers!</span>
+          <span class="brand-tagline">Talk to strangers!</span>
         </div>
 
-        <div class="header-right">
-          <select id="header-lang" class="lang-mini" aria-label="Select Language">
+        <div class="header-controls">
+          <label class="sr-only" for="header-lang">Language</label>
+          <select id="header-lang" class="lang-select" aria-label="Select Language">
             ${LANGUAGES.map(([code, label]) => `<option value="${code}" ${state.preferences.language === code ? 'selected' : ''}>${label}</option>`).join('')}
           </select>
-          <button class="header-link" data-nav="/admin">Moderation</button>
-          <span class="online-count"><strong id="header-online-num">${state.onlineStats.activeSessions ?? 0}</strong> online now</span>
+          <button class="header-nav-link" data-nav="/admin">Moderation</button>
+          <span id="header-online-pill" class="online-pill" ${showOnline ? '' : 'hidden'}>
+            <span class="online-dot" aria-hidden="true"></span>
+            <span><strong id="header-online-num">${state.onlineStats.activeSessions ?? 0}</strong> online</span>
+          </span>
         </div>
       </div>
     </header>
@@ -551,98 +733,142 @@ function renderHeader() {
 function renderFooter() {
   return `
     <footer class="site-footer">
-      <div class="footer-links">
-        <button data-nav="/privacy">Privacy Policy</button>
-        <button data-nav="/terms">Terms &amp; Conditions</button>
-        <button data-nav="/guidelines">Community Guidelines</button>
-        <button data-nav="/safety">Safety Information</button>
-        <button data-nav="/report">Report an Issue</button>
-      </div>
-      <div>
-        By using Drift, you confirm you are 18+ and agree to our terms. Chats are anonymous with no default recording;
-        limited safety records are retained for moderation and legal compliance (India baseline draft — legal review required before public launch).
+      <div class="footer-inner">
+        <div class="footer-links">
+          <button data-nav="/privacy">Privacy Policy</button>
+          <button data-nav="/terms">Terms &amp; Conditions</button>
+          <button data-nav="/guidelines">Community Guidelines</button>
+          <button data-nav="/safety">Safety Information</button>
+          <button data-nav="/report">Report an Issue</button>
+        </div>
+        <p class="footer-note">
+          Drift is strictly for <strong>adults aged 18 and older</strong>. Conversations are not recorded by default; limited safety records may be retained for moderation and legal obligations. Draft policies are pending qualified legal review prior to public launch.
+        </p>
       </div>
     </footer>
   `;
 }
 
+function renderPrefSummaryPills() {
+  const p = state.preferences;
+  const pills = [
+    `<span class="badge badge-blue">${esc(languageLabel(p.language))}</span>`,
+    `<span class="badge">${esc(INTENTION_LABELS[p.intention] || 'General')}</span>`,
+  ];
+  if (p.seeking !== 'any') pills.push(`<span class="badge">With: ${esc(SEEKING_LABELS[p.seeking] || p.seeking)}</span>`);
+  if (p.interests.length > 0) pills.push(`<span class="badge badge-orange">${esc(p.interests.slice(0, 2).join(', '))}${p.interests.length > 2 ? ` +${p.interests.length - 2}` : ''}</span>`);
+  return pills.join('');
+}
+
 function renderLanding() {
   const p = state.preferences;
   return `
-    <div class="landing-wrap">
-      <div class="main-box">
-        <p class="mobile-note">You don't need an app to use Drift! It works right in your browser on phone or desktop.</p>
-
-        <p class="intro-copy">
-          <strong>Drift</strong> is a simple way to meet someone new anywhere in the world. When you use Drift,
-          we pair you one-on-one with a verified adult whose preferences match yours. To help protect your privacy,
-          there are no public profiles, no default recording, and chats stay anonymous unless you choose to share info.
-        </p>
-
-        <p class="intro-copy">
-          When you press Start, you enter our waiting queue immediately while a quick, privacy-preserving
-          <strong>18+ age check</strong> completes in the background. No messages or video are enabled until both people are verified.
-        </p>
-
-        <p class="terms-micro">
-          By using Drift, you accept the <button data-nav="/terms">terms</button> and <button data-nav="/privacy">privacy notice</button>.
-          Strictly for <strong>adults aged 18+</strong>.
-        </p>
-
-        <div class="blue-notice">
-          <p class="blue-notice-title">Adults 18+ only. Keep it clean.</p>
-          <p class="blue-notice-sub">
-            Text safety checks active · Server-side AI video moderation is <strong>not active</strong> in this sandbox preview · Adult category disabled
-          </p>
+    <div class="landing-shell">
+      ${state.serverOffline ? `
+        <div id="server-offline-banner" class="banner banner-rose mb-3 between" role="alert">
+          <span>We're having trouble connecting to Drift servers right now. Please try again shortly.</span>
+          <button class="btn btn-sm" id="retry-health-btn">Retry</button>
         </div>
+      ` : ''}
 
-        <div class="start-grid">
-          <div>
-            <p class="start-heading">What do you wanna talk about?</p>
-            <input
-              id="landing-interest-input"
-              class="interest-input"
-              type="text"
-              placeholder="Pick interests below"
-              value="${esc(state.interestDraft)}"
-            />
-            <div class="chips-row">
-              ${PRESET_INTERESTS.slice(0, 8).map((item) => `
-                <button class="chip ${p.interests.includes(item) ? 'selected' : ''}" data-pref-interest="${esc(item)}">${esc(item)}</button>
-              `).join('')}
-            </div>
-            <button class="pref-toggle-btn" id="toggle-prefs-btn">
-              ${state.showMorePrefs ? 'Hide matching preferences ▲' : 'Matching preferences (gender, intent, language) ▼'}
-            </button>
-          </div>
+      <section class="hero-card">
+        <span class="eyebrow-pill">Adults 18+ only · One-on-one anonymous chat</span>
+        <h1 class="hero-title">Meet someone new.</h1>
+        <p class="hero-subtitle">
+          Connect with strangers around the world through anonymous one-on-one conversations.
+        </p>
 
-          <div>
-            <p class="start-heading">Start chatting:</p>
-            <div class="start-buttons">
-              <button id="start-text-chat-btn" class="btn-blue-big" data-start-mode="text">Text</button>
-              <span class="or-word">or</span>
-              <button id="start-video-chat-btn" class="btn-blue-big" data-start-mode="video">Video</button>
-            </div>
-            <div class="sub-mode-notes">
-              <span>Queue-first 18+ check</span>
-              <span>Beta · No AI video scan</span>
-            </div>
-          </div>
+        <div class="trust-row" aria-label="Platform principles">
+          <span class="trust-item">${ICONS.userX} No public profiles</span>
+          <span class="trust-item">${ICONS.lock} No mandatory registration</span>
+          <span class="trust-item">${ICONS.eyeOff} No default recording</span>
+          <span class="trust-item">${ICONS.shield} Safety &amp; moderation controls</span>
         </div>
+      </section>
+
+      <section class="mode-grid" aria-label="Choose a chat mode">
+        <article class="mode-card mode-card-text">
+          <div class="mode-card-head">
+            <span class="mode-icon mode-icon-blue">${ICONS.chatBubble}</span>
+            <span class="badge badge-blue">Recommended</span>
+          </div>
+          <div>
+            <h2 class="mode-title">Text Chat</h2>
+            <p class="mode-desc mt-1">
+              Connect anonymously through instant real-time text messages. Switch to someone new anytime with one click.
+            </p>
+          </div>
+          <div class="mode-meta">
+            <strong>Safety:</strong> Automated text safety screening is active before messages are delivered. No recording by default.
+          </div>
+          <button id="start-text-chat-btn" class="btn btn-blue btn-lg w-full" data-start-mode="text">
+            Start Text Chat
+          </button>
+        </article>
+
+        <article class="mode-card mode-card-video">
+          <div class="mode-card-head">
+            <span class="mode-icon mode-icon-orange">${ICONS.video}</span>
+            <span class="badge badge-orange">Browser Video</span>
+          </div>
+          <div>
+            <h2 class="mode-title">Video Chat</h2>
+            <p class="mode-desc mt-1">
+              Talk face-to-face right in your browser with no app install. Mute your mic, turn off your camera, or leave anytime.
+            </p>
+          </div>
+          <div class="mode-meta">
+            <strong>Permissions &amp; notice:</strong> Camera and microphone access are requested only after verification and matching. Server-side AI video moderation is <strong>not active</strong> right now.
+          </div>
+          <button id="start-video-chat-btn" class="btn btn-orange btn-lg w-full" data-start-mode="video">
+            Start Video Chat
+          </button>
+        </article>
+      </section>
+
+      <section class="prefs-card" aria-label="Matching preferences">
+        <button class="prefs-toggle" id="toggle-prefs-btn" aria-expanded="${state.showMorePrefs ? 'true' : 'false'}">
+          <span class="prefs-toggle-left">
+            <span class="prefs-toggle-title">Matching preferences</span>
+            <span class="prefs-summary-pills">${renderPrefSummaryPills()}</span>
+          </span>
+          <span class="prefs-chevron">${state.showMorePrefs ? 'Hide ▲' : 'Customize ▼'}</span>
+        </button>
 
         ${state.showMorePrefs ? `
-          <div class="prefs-drawer">
-            <div class="prefs-grid">
+          <div class="prefs-body">
+            <div class="prefs-section">
+              <label class="field-label" for="landing-interest-input">Interests (pick up to 6)</label>
+              <input
+                id="landing-interest-input"
+                type="text"
+                placeholder="Type an interest from the list below and press Enter"
+                value="${esc(state.interestDraft)}"
+              />
+              <div class="chips-wrap">
+                ${PRESET_INTERESTS.map((item) => `
+                  <button type="button" class="chip ${p.interests.includes(item) ? 'selected' : ''}" data-pref-interest="${esc(item)}">${esc(item)}</button>
+                `).join('')}
+              </div>
+            </div>
+
+            <div class="prefs-grid-4">
               <div>
-                <label class="field-label" for="pref-intention">Conversation intent</label>
+                <label class="field-label" for="pref-language">Language</label>
+                <select id="pref-language">
+                  ${LANGUAGES.map(([code, label]) => `<option value="${code}" ${p.language === code ? 'selected' : ''}>${label}</option>`).join('')}
+                </select>
+              </div>
+              <div>
+                <label class="field-label" for="pref-intention">Matching intent</label>
                 <select id="pref-intention">
-                  <option value="general" ${p.intention === 'general' ? 'selected' : ''}>General</option>
+                  <option value="general" ${p.intention === 'general' ? 'selected' : ''}>General conversation</option>
                   <option value="friendship" ${p.intention === 'friendship' ? 'selected' : ''}>Friendship</option>
                   <option value="dating" ${p.intention === 'dating' ? 'selected' : ''}>Dating</option>
                 </select>
               </div>
               <div>
-                <label class="field-label" for="pref-identity">My identity (voluntary)</label>
+                <label class="field-label" for="pref-identity">Your identity (optional)</label>
                 <select id="pref-identity">
                   <option value="unspecified" ${p.identity === 'unspecified' ? 'selected' : ''}>Prefer not to say</option>
                   <option value="woman" ${p.identity === 'woman' ? 'selected' : ''}>Woman</option>
@@ -660,268 +886,382 @@ function renderLanding() {
               </div>
             </div>
             <p class="note-xs">
-              Preferences are session-only and strictly mutual. Drift never infers identity from face or voice, and adult/explicit matching categories remain disabled.
+              Preferences are temporary, session-only, and strictly mutual — Drift never silently broadens your choices or infers identity from appearance or voice. Adult/explicit categories remain disabled.
             </p>
           </div>
         ` : ''}
+      </section>
+
+      <div class="safety-strip">
+        <span>Adults 18+ only. Keep conversations respectful and never share private info.</span>
+        <span class="safety-strip-links">
+          <button class="link-btn" data-nav="/guidelines">Community Guidelines</button>
+          <button class="link-btn" data-nav="/safety">Safety Information</button>
+          <button class="link-btn" data-nav="/report">Report an Issue</button>
+        </span>
       </div>
     </div>
+  `;
+}
+
+function renderPrefSummaryBox() {
+  const p = state.preferences;
+  return `
+    <div class="pref-summary-box">
+      <div class="pref-summary-label">Your preferences</div>
+      <div class="row">
+        <span class="badge badge-blue">${esc(languageLabel(p.language))}</span>
+        <span class="badge">${esc(INTENTION_LABELS[p.intention] || 'General conversation')}</span>
+        ${p.seeking !== 'any' ? `<span class="badge">With: ${esc(SEEKING_LABELS[p.seeking] || p.seeking)}</span>` : ''}
+        ${p.interests.map((item) => `<span class="badge badge-orange">${esc(item)}</span>`).join('')}
+      </div>
+    </div>
+  `;
+}
+
+function renderDevSandboxPanel(verified, restricted, failed) {
+  if (!state.sandboxDevToolsEnabled) return '';
+  const s = state.session;
+  return `
+    <details class="dev-sandbox">
+      <summary>Developer Sandbox Controls (Testing Only — Not Real Age Verification)</summary>
+      <p class="note-xs">
+        Visible only because this server is running in non-production sandbox mode. Ordinary production deployments never render these controls.
+      </p>
+      ${state.challenge && !verified ? `
+        <p class="mono note-xs">Challenge: ${esc(state.challenge.challengeId)} · Session: ${esc(s?.sessionRef)}</p>
+      ` : ''}
+      ${!verified ? `
+        <div class="row mt-3">
+          <button id="age-verify-pass-btn" class="btn btn-blue btn-xs" data-age-outcome="verify" ${state.busy || restricted ? 'disabled' : ''}>Complete 18+ Test Check</button>
+          <button class="btn btn-danger-soft btn-xs" data-age-outcome="fail" ${state.busy || restricted ? 'disabled' : ''}>Simulate Fail</button>
+          <button class="btn btn-xs" data-age-outcome="expire" ${state.busy || restricted ? 'disabled' : ''}>Expired</button>
+          <button class="btn btn-xs" data-age-outcome="tamper_signature" ${state.busy || restricted ? 'disabled' : ''}>Invalid Sig</button>
+          <button class="btn btn-xs" data-age-outcome="mismatch_session" ${state.busy || restricted ? 'disabled' : ''}>Wrong Session</button>
+        </div>
+        <div class="row divider-row">
+          ${failed ? `<button class="btn btn-xs" id="retry-age-btn">Start fresh check</button>` : ''}
+          <button class="link-btn text-sm" id="test-spoof-btn">Test client spoof bypass</button>
+          <button class="link-btn text-sm" id="test-queue-bypass-btn">Test direct Queue B join</button>
+        </div>
+        ${state.bypassResult ? `
+          <div class="banner banner-green mt-3">
+            <strong>${esc(state.bypassResult.label)}:</strong>
+            ${state.bypassResult.blocked
+              ? `Blocked (HTTP ${state.bypassResult.status}) — ${esc(state.bypassResult.reason)}`
+              : 'Unexpectedly allowed'}
+          </div>
+        ` : ''}
+      ` : `
+        <div class="banner banner-green mt-3">
+          Test assertion validated · Ref: <span class="mono">${esc(s?.ageAssurance?.providerReference)}</span>
+        </div>
+        <div class="mt-2">
+          <button class="btn btn-xs" id="open-second-tab-btn">Open 2nd tab for local match test ↗</button>
+        </div>
+      `}
+    </details>
   `;
 }
 
 function renderWaiting(modeLabel) {
   const s = state.session;
+  const isVideo = modeLabel === 'Video';
   const verified = Boolean(s?.ageAssurance?.verified);
-  const inQueueB = s?.queue?.stage === 'B' || s?.state === 'MATCHMAKING_ELIGIBLE';
   const restricted = Boolean(s?.safety?.restricted);
   const status = s?.ageAssurance?.status || 'pending';
   const failed = ['failed', 'expired', 'invalid_signature', 'session_mismatch'].includes(status);
+  const noProviderInProd = !verified && !restricted && !failed && state.ageAssuranceMode === 'sandbox' && !state.sandboxDevToolsEnabled;
+  const longWait = verified && !restricted && (s?.queue?.waitSeconds ?? 0) >= 20;
+
+  let visual = `<div class="spinner ${isVideo ? 'spinner-orange' : ''}" role="status" aria-label="Loading"></div>`;
+  let title = 'Finding someone for you...';
+  let subtitle = 'Looking for someone compatible. This may take a moment.';
+  let detailNotice = '';
+
+  if (restricted) {
+    visual = `<div class="status-circle status-circle-err" aria-hidden="true">${ICONS.alert}</div>`;
+    title = 'Conversation access paused';
+    subtitle = s?.safety?.restrictionReason || 'Your session is currently restricted for safety review across text and video.';
+  } else if (failed) {
+    visual = `<div class="status-circle status-circle-err" aria-hidden="true">${ICONS.alert}</div>`;
+    title = status === 'expired' ? 'Your age check expired' : "Age verification couldn't be completed";
+    subtitle = state.errorMessage || s?.ageAssurance?.lastFailureReason || 'We could not confirm 18+ eligibility. You have not been matched with anyone.';
+  } else if (noProviderInProd) {
+    visual = `<div class="status-circle status-circle-warn" aria-hidden="true">${ICONS.alert}</div>`;
+    title = 'Age verification is currently unavailable';
+    subtitle = 'Live third-party 18+ verification is not yet enabled on this deployment, so matchmaking cannot begin yet. No messages or video have been enabled.';
+  } else if (!verified) {
+    subtitle = 'Completing your age verification securely.';
+    detailNotice = 'You will be matched automatically once verification succeeds. Chat and video stay locked until both people are verified.';
+  } else if (longWait) {
+    detailNotice = 'No compatible verified adult is available right now. We never silently broaden your preferences — you can keep waiting or return home to adjust them.';
+  }
 
   return `
     <div class="narrow-wrap">
-      ${modeLabel === 'Video' ? `
+      ${isVideo ? `
         <div class="banner banner-amber">
-          <strong>Video Safety Note:</strong> Server-side AI video moderation is <strong>not active</strong> in this sandbox preview. No default recording.
+          <strong>Video notice:</strong> Camera and microphone permissions are requested only when you choose to turn them on. Server-side AI video moderation is <strong>not active</strong> right now. No default recording.
         </div>
       ` : ''}
 
-      <div class="main-box">
-        <div class="between align-start">
-          <div>
-            <span class="badge ${restricted ? 'badge-red' : verified ? 'badge-green' : 'badge-blue'}">
-              ${restricted ? 'Restricted' : verified ? 'Queue B — Verified' : 'Queue A — Waiting'}
-            </span>
-            <h1 class="heading-24-sub">
-              ${restricted
-                ? 'This session is suspended'
-                : verified
-                  ? 'Looking for a compatible verified adult...'
-                  : 'Finding someone compatible. Completing a quick age check while you wait.'}
-            </h1>
-            <p class="text-md text-sub m-0">
-              ${restricted
-                ? esc(s?.safety?.restrictionReason || 'Restricted across both text and video modes.')
-                : verified
-                  ? 'Verified by backend. We only pair mutually compatible verified adults.'
-                  : 'Waiting in Queue A does not enable chat or video until backend verification succeeds.'}
-            </p>
-          </div>
-          <button class="btn btn-sm" id="leave-queue-btn">Leave</button>
-        </div>
+      <div class="card waiting-card">
+        <span class="badge ${isVideo ? 'badge-orange' : 'badge-blue'}">${isVideo ? 'Video Chat' : 'Text Chat'}</span>
 
-        <div class="rail-grid">
-          <div class="rail-step done">1. Anonymous session created</div>
-          <div class="rail-step done">2. Waiting in Queue A (unverified)</div>
-          <div class="rail-step ${verified ? 'done' : ''}">3. Backend validates signed assertion</div>
-          <div class="rail-step ${verified && inQueueB ? 'done' : ''}">4. Eligible Queue B matchmaking</div>
-        </div>
+        <div class="mt-4">${visual}</div>
+        <h1 class="waiting-title">${title}</h1>
+        <p class="waiting-sub">${esc(subtitle)}</p>
 
-        <div class="metrics-strip">
-          <div><div class="metric-lbl">Queue A</div><div class="metric-num">${state.onlineStats.queueACount ?? 0}</div></div>
-          <div><div class="metric-lbl">Queue B</div><div class="metric-num text-blue">${state.onlineStats.queueBCount ?? 0}</div></div>
-          <div><div class="metric-lbl">Wait</div><div class="metric-num">${s?.queue?.waitSeconds ?? 0}s</div></div>
-          <div><div class="metric-lbl">Est. wait</div><div class="metric-num">${verified && state.waitEstimateSeconds ? `~${state.waitEstimateSeconds}s` : '—'}</div></div>
-        </div>
+        ${detailNotice ? `<div class="banner banner-blue mt-4 text-left">${esc(detailNotice)}</div>` : ''}
 
-        ${verified && !restricted ? `
-          <div class="banner banner-blue between mt-5">
-            <span>Testing solo? Open a second fresh tab with matching preferences to chat live.</span>
-            <div class="row">
-              ${!inQueueB ? `<button class="btn btn-blue btn-sm" id="rejoin-queue-btn">Re-enter Queue B</button>` : ''}
-              <button class="btn btn-sm" id="open-second-tab-btn">Open 2nd tab ↗</button>
-            </div>
-          </div>
-        ` : ''}
-      </div>
-
-      <div class="main-box">
-        <div class="between">
-          <strong class="text-14">Age Assurance Check</strong>
-          <span class="badge badge-amber">Sandbox Test Adapter</span>
-        </div>
-        <div class="banner banner-amber mt-3">
-          Real ID/biometric verification requires a reviewed third-party provider before launch. Use these controls to test cryptographic verification, expiry, tampering, and session binding live.
-        </div>
-
-        ${state.challenge && !verified ? `
-          <p class="mono note-xs-mt">
-            Challenge: ${esc(state.challenge.challengeId)} · Session: ${esc(s?.sessionRef)}
-          </p>
+        ${state.errorMessage && !failed ? `
+          <div class="banner banner-rose mt-4 text-left" role="alert">${esc(state.errorMessage)}</div>
         ` : ''}
 
-        ${(state.errorMessage || s?.ageAssurance?.lastFailureReason) && !verified ? `
-          <div class="banner banner-rose mt-3" role="alert">
-            ${esc(state.errorMessage || s?.ageAssurance?.lastFailureReason)}
-          </div>
+        ${verified && !restricted && typeof state.waitEstimateSeconds === 'number' && state.waitEstimateSeconds > 0 ? `
+          <p class="wait-eta">Estimated wait: ~${state.waitEstimateSeconds}s</p>
         ` : ''}
 
-        ${!verified ? `
-          <div class="row mt-4">
-            <button id="age-verify-pass-btn" class="btn btn-blue btn-sm" data-age-outcome="verify" ${state.busy || restricted ? 'disabled' : ''}>Complete 18+ Test Check</button>
-            <button class="btn btn-danger-soft btn-sm" data-age-outcome="fail" ${state.busy || restricted ? 'disabled' : ''}>Simulate Fail</button>
-            <button class="btn btn-sm" data-age-outcome="expire" ${state.busy || restricted ? 'disabled' : ''}>Expired</button>
-            <button class="btn btn-sm" data-age-outcome="tamper_signature" ${state.busy || restricted ? 'disabled' : ''}>Invalid Sig</button>
-            <button class="btn btn-sm" data-age-outcome="mismatch_session" ${state.busy || restricted ? 'disabled' : ''}>Wrong Session</button>
-          </div>
-          <div class="row divider-row">
-            ${failed ? `<button class="header-link text-blue" id="retry-age-btn">Start fresh check</button>` : ''}
-            <button class="header-link" id="test-spoof-btn">Test client spoof bypass</button>
-            <button class="header-link" id="test-queue-bypass-btn">Test direct Queue B join</button>
-          </div>
-          ${state.bypassResult ? `
-            <div class="banner banner-green mt-3">
-              <strong>${esc(state.bypassResult.label)}:</strong>
-              ${state.bypassResult.blocked
-                ? `Blocked (HTTP ${state.bypassResult.status}) — ${esc(state.bypassResult.reason)}`
-                : 'Unexpectedly allowed'}
-            </div>
+        ${renderPrefSummaryBox()}
+
+        <div class="row justify-center mt-5">
+          ${failed && !restricted ? `
+            <button class="btn btn-blue" id="retry-age-btn" ${state.busy ? 'disabled' : ''}>Try again</button>
           ` : ''}
-        ` : `
-          <div class="banner banner-green mt-4">
-            <strong>Verified 18+</strong> · Ref: <span class="mono">${esc(s.ageAssurance.providerReference)}</span>
-            · Expires ${s.ageAssurance.expiresAt ? new Date(s.ageAssurance.expiresAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '—'}
-          </div>
-        `}
+          ${verified && !restricted && !s?.queue?.stage ? `
+            <button class="btn btn-blue" id="rejoin-queue-btn">Resume matching</button>
+          ` : ''}
+          <button class="btn" id="leave-queue-btn">${noProviderInProd || restricted || failed ? 'Return home' : 'Cancel / Leave'}</button>
+        </div>
       </div>
+
+      ${renderDevSandboxPanel(verified, restricted, failed)}
     </div>
   `;
+}
+
+function renderConnectionStatus() {
+  if (state.findingNext) {
+    return `<span class="conn-status"><span class="conn-dot connecting"></span>Finding next stranger</span>`;
+  }
+  if (state.partnerEnded || !state.session?.match) {
+    return `<span class="conn-status"><span class="conn-dot disconnected"></span>Disconnected</span>`;
+  }
+  if (state.wsStatus === 'connected') {
+    return `<span class="conn-status"><span class="conn-dot connected"></span>Connected</span>`;
+  }
+  if (state.wsStatus === 'connecting') {
+    return `<span class="conn-status"><span class="conn-dot connecting"></span>Connecting</span>`;
+  }
+  return `<span class="conn-status"><span class="conn-dot disconnected"></span>Disconnected</span>`;
 }
 
 function renderChatRoom(isVideo) {
   if (!state.sessionId || !state.session) {
     return `
-      <div class="narrow-wrap text-center">
-        <div class="main-box">
-          <h1 class="heading-24-mb">Start anonymous ${isVideo ? 'video' : 'text'} chat</h1>
-          <p class="text-sub text-base">You will enter the waiting queue while a quick 18+ check runs in the background.</p>
-          ${isVideo ? `<div class="banner banner-amber my-3 text-left">Server-side AI video moderation is <strong>not active</strong> in this sandbox preview. No default recording.</div>` : ''}
-          <div class="row justify-center mt-5">
-            <button class="btn" data-nav="/">Back</button>
-            <button class="btn btn-blue" id="${isVideo ? 'quick-start-video' : 'quick-start-text'}">Confirm 18+ &amp; Start</button>
-          </div>
+      <div class="narrow-wrap">
+        <div class="card waiting-card">
+          <span class="badge ${isVideo ? 'badge-orange' : 'badge-blue'}">${isVideo ? 'Video Chat' : 'Text Chat'}</span>
+          <h1 class="waiting-title">${state.busy ? 'Starting your session...' : `Start anonymous ${isVideo ? 'video' : 'text'} chat`}</h1>
+          ${state.busy
+            ? `<div class="spinner mt-4" role="status" aria-label="Starting session"></div><p class="waiting-sub">Preparing your anonymous waiting room.</p>`
+            : `
+              <p class="waiting-sub">
+                Review our 18+ confirmation and safety terms before entering matchmaking.
+              </p>
+              ${state.errorMessage ? `<div class="banner banner-rose mt-4 text-left" role="alert">${esc(state.errorMessage)}</div>` : ''}
+              <div class="row justify-center mt-5">
+                <button class="btn" data-nav="/">Back</button>
+                <button class="btn ${isVideo ? 'btn-orange' : 'btn-blue'}" data-start-mode="${isVideo ? 'video' : 'text'}">
+                  ${isVideo ? 'Start Video Chat' : 'Start Text Chat'}
+                </button>
+              </div>
+            `}
         </div>
       </div>
     `;
   }
 
-  if (!isMatchedVerified()) return renderWaiting(isVideo ? 'Video' : 'Text');
+  if (state.findingNext || !isMatchedVerified()) {
+    return renderWaiting(isVideo ? 'Video' : 'Text');
+  }
 
   const shared = state.session.match?.partnerSharedInterests || [];
+  const canSend = !state.session.safety?.paused && !state.session.safety?.restricted && !state.partnerEnded && state.wsStatus === 'connected';
+  const rtcConnected = state.rtcState === 'connected';
 
   return `
     <div class="chat-workspace ${isVideo ? '' : 'text-only'}">
-      ${isVideo ? `
-        <div class="banner banner-amber between banner-compact">
-          <span>Server-side AI video moderation is <strong>not active</strong> in this sandbox. No default recording.</span>
-          <span class="mono">${esc(state.rtcState)}</span>
-        </div>
-      ` : ''}
-
-      <div class="split-area ${isVideo ? '' : 'single-col'}">
+      <div class="chat-layout ${isVideo ? '' : 'single-col'}">
         ${isVideo ? `
-          <div class="video-stack">
-            <div class="video-tile">
-              <video id="remote-video" autoplay playsinline></video>
-              <span class="video-label">Stranger (${esc(state.rtcState)})</span>
+          <section class="video-stage" aria-label="Video conversation">
+            <video id="remote-video" class="remote-video-el" autoplay playsinline></video>
+            ${!rtcConnected ? `
+              <div class="remote-placeholder">
+                <div class="spinner spinner-orange" aria-hidden="true"></div>
+                <strong>${state.rtcState === 'failed' ? 'Video connection interrupted' : 'Connecting video...'}</strong>
+                <span class="text-sm">Your partner's video appears here once connected.</span>
+              </div>
+            ` : ''}
+
+            <div class="video-top-overlay">
+              <span class="video-pill">Stranger · ${rtcConnected ? 'Live' : 'Connecting'}</span>
+              <span class="video-pill">No default recording · AI scan inactive</span>
             </div>
-            <div class="video-tile">
-              <video id="local-video" autoplay muted playsinline></video>
+
+            <div class="local-pip">
+              <video id="local-video" class="local-video-el" autoplay muted playsinline></video>
               ${!state.mediaReady ? `
-                <div class="video-empty">
+                <div class="pip-empty">
                   <span>Camera &amp; mic off</span>
-                  <button class="btn btn-blue btn-sm" id="enable-media-btn">Enable camera &amp; mic</button>
+                  <button class="btn btn-blue btn-xs" id="enable-media-btn">Enable</button>
                 </div>
-              ` : `
-                <div class="video-mini-bar">
-                  <button class="video-mini-btn" id="toggle-cam-btn">${state.camEnabled ? 'Cam On' : 'Cam Off'}</button>
-                  <button class="video-mini-btn" id="toggle-mic-btn">${state.micEnabled ? 'Mic On' : 'Muted'}</button>
-                </div>
-              `}
-              <span class="video-label">You</span>
+              ` : ''}
             </div>
-          </div>
+
+            <div class="video-controls-bar" role="toolbar" aria-label="Video controls">
+              <button class="vctrl-btn ${!state.micEnabled && state.mediaReady ? 'off' : ''}" id="toggle-mic-btn" ${!state.mediaReady ? 'disabled' : ''}>
+                ${state.micEnabled || !state.mediaReady ? ICONS.mic : ICONS.micOff}
+                <span>${state.micEnabled || !state.mediaReady ? 'Mic' : 'Muted'}</span>
+              </button>
+              <button class="vctrl-btn ${!state.camEnabled && state.mediaReady ? 'off' : ''}" id="toggle-cam-btn" ${!state.mediaReady ? 'disabled' : ''}>
+                ${state.camEnabled || !state.mediaReady ? ICONS.cam : ICONS.camOff}
+                <span>${state.camEnabled || !state.mediaReady ? 'Camera' : 'Cam Off'}</span>
+              </button>
+              <button class="vctrl-btn primary" id="video-next-btn">Next Stranger</button>
+              <button class="vctrl-btn danger" id="video-end-btn">End Chat</button>
+              <button class="vctrl-btn" id="open-report-btn">${ICONS.flag}<span>Report</span></button>
+            </div>
+          </section>
         ` : ''}
 
-        <div class="transcript-panel">
-          <div class="transcript-head">
-            <span>
-              <strong>Verified Stranger</strong>
-              ${shared.length ? ` · both like ${esc(shared.join(', '))}` : ''}
-              · <span class="mono text-xs">${esc(state.wsStatus)}</span>
-            </span>
+        <section class="chat-panel" aria-label="Conversation">
+          <div class="chat-header">
+            <div class="partner-meta">
+              <span class="partner-avatar" aria-hidden="true">S</span>
+              <div>
+                <div class="partner-title">
+                  Stranger
+                  ${shared.length ? `<span class="badge badge-orange ml-2">Likes ${esc(shared.slice(0, 2).join(', '))}</span>` : ''}
+                </div>
+                ${renderConnectionStatus()}
+              </div>
+            </div>
             <div class="row gap-6">
-              <button class="btn btn-sm" id="chat-block-btn" title="Exclude partner and skip">Block</button>
-              <button class="btn btn-danger-soft btn-sm" id="open-report-btn">Report</button>
-              <button class="btn btn-sm" id="chat-leave-btn">Home</button>
+              <button class="btn btn-xs" id="chat-block-btn" title="Block this stranger and find someone new">Block</button>
+              ${!isVideo ? `<button class="btn btn-danger-soft btn-xs" id="open-report-btn">${ICONS.flag}<span>Report</span></button>` : ''}
+              <button class="btn btn-ghost btn-xs" id="chat-leave-btn">Home</button>
             </div>
           </div>
 
-          ${state.mediaError ? `<div class="banner banner-rose banner-flush">${esc(state.mediaError)}</div>` : ''}
-
-          ${state.safetyBanner ? `
-            <div class="banner ${state.safetyBanner.level === 'critical' || state.safetyBanner.level === 'high' ? 'banner-rose' : state.safetyBanner.level === 'medium' ? 'banner-amber' : 'banner-blue'} between banner-flush">
-              <span>${esc(state.safetyBanner.text)}</span>
-              <button class="header-link" id="dismiss-banner-btn">Dismiss</button>
+          ${state.mediaError ? `
+            <div class="banner banner-rose banner-flush between" role="alert">
+              <span>${esc(state.mediaError)}</span>
+              <button class="btn btn-xs" id="retry-media-btn">Retry</button>
             </div>
           ` : ''}
 
-          <div class="transcript-log" id="transcript-log">
-            <div class="sys-line">You're now chatting with a verified adult stranger. Say hi! (Not recorded by default.)</div>
+          ${state.wsStatus === 'disconnected' && !state.partnerEnded ? `
+            <div class="banner banner-amber banner-flush between" role="alert">
+              <span>Connection lost. Reconnect to keep chatting.</span>
+              <button class="btn btn-xs" id="reconnect-ws-btn">Reconnect</button>
+            </div>
+          ` : ''}
+
+          ${state.safetyBanner ? `
+            <div class="banner ${state.safetyBanner.level === 'critical' || state.safetyBanner.level === 'high' ? 'banner-rose' : state.safetyBanner.level === 'medium' ? 'banner-amber' : 'banner-blue'} banner-flush between" role="status">
+              <span>${esc(state.safetyBanner.text)}</span>
+              <button class="link-btn text-sm" id="dismiss-banner-btn">Dismiss</button>
+            </div>
+          ` : ''}
+
+          <div class="messages-list" id="transcript-log" aria-live="polite">
+            <div class="sys-notice">
+              You're now connected with a stranger. Be kind, stay safe, and don't share personal info. (Not recorded by default.)
+            </div>
+
             ${state.messages.map((m) => `
-              <p class="log-line">
-                <span class="${m.from === 'self' ? 'log-prefix-you' : 'log-prefix-stranger'}">${m.from === 'self' ? 'You' : 'Stranger'}:</span>
-                ${esc(m.text)}
-                <span class="log-time">${new Date(m.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
-              </p>
+              <div class="bubble-row ${m.from === 'self' ? 'self' : 'partner'}">
+                <div class="bubble">${esc(m.text)}</div>
+                <span class="bubble-time">
+                  ${m.from === 'self' ? 'You' : 'Stranger'} · ${new Date(m.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                </span>
+              </div>
             `).join('')}
-            ${state.partnerTyping ? `<div class="sys-line">Stranger is typing...</div>` : ''}
+
+            ${state.partnerTyping ? `
+              <div class="typing-bubble" aria-label="Stranger is typing">
+                <span class="typing-dots" aria-hidden="true"><span></span><span></span><span></span></span>
+                <span>typing</span>
+              </div>
+            ` : ''}
+
+            ${state.partnerEnded ? `
+              <div class="sys-notice">
+                Conversation ended. Ready to meet someone new?
+              </div>
+            ` : ''}
           </div>
-        </div>
+
+          <form class="chat-composer" id="chat-send-form">
+            <label class="sr-only" for="chat-message-input">Message</label>
+            <input
+              id="chat-message-input"
+              class="chat-composer-input"
+              type="text"
+              maxlength="1200"
+              autocomplete="off"
+              placeholder="${state.session.safety?.paused ? 'Messaging paused for safety review...' : state.partnerEnded ? 'Conversation ended' : 'Type a message...'}"
+              value="${esc(state.chatInput)}"
+              ${!canSend ? 'disabled' : ''}
+            />
+            <button type="submit" class="btn btn-blue" ${!canSend ? 'disabled' : ''} aria-label="Send message">
+              ${ICONS.send}
+              <span>Send</span>
+            </button>
+          </form>
+        </section>
       </div>
 
-      <form class="chat-bottom-bar" id="chat-send-form">
-        <button
-          type="button"
-          id="chat-disconnect-btn"
-          class="btn-disconnect ${state.confirmStop ? 'next-state' : ''}"
-        >
-          ${state.confirmStop ? 'New? (Click)' : 'Disconnect'}
-        </button>
-        <input
-          id="chat-message-input"
-          class="chat-input-box"
-          type="text"
-          maxlength="1200"
-          placeholder="${state.session.safety?.paused ? 'Messaging paused by safety review...' : 'Type a message...'}"
-          value="${esc(state.chatInput)}"
-          ${state.session.safety?.paused || state.session.safety?.restricted ? 'disabled' : ''}
-        />
-        <button
-          type="submit"
-          class="btn-send"
-          ${state.session.safety?.paused || state.session.safety?.restricted ? 'disabled' : ''}
-        >
-          Send
-        </button>
-      </form>
+      ${!isVideo ? `
+        <div class="chat-footer-bar">
+          <div class="composer-actions">
+            <button type="button" id="chat-next-btn" class="btn btn-blue">Next Stranger</button>
+            <button type="button" id="chat-disconnect-btn" class="btn ${state.confirmStop ? 'btn-danger' : 'btn-danger-soft'}">
+              ${state.confirmStop ? 'Confirm Disconnect' : 'Disconnect'}
+            </button>
+          </div>
+          <span class="text-xs text-muted">
+            Press Enter to send · Text safety checks active
+          </span>
+        </div>
+      ` : ''}
     </div>
   `;
 }
 
 function renderAdmin() {
   if (!state.adminAuthReady) {
-    return `<div class="narrow-wrap"><div class="main-box text-center text-muted">Checking authentication...</div></div>`;
+    return `
+      <div class="narrow-wrap">
+        <div class="card waiting-card">
+          <div class="spinner" aria-hidden="true"></div>
+          <p class="waiting-sub">Checking authentication…</p>
+        </div>
+      </div>
+    `;
   }
   if (!state.adminUser) {
     return `
       <div class="narrow-wrap narrow-auth">
-        <div class="main-box text-center">
+        <div class="card text-center">
           <h1 class="heading-24-mb">Moderation Console</h1>
           <p class="auth-copy">
-            Protected access for authorized moderators. Verified Google Sign-In required.
+            Protected access for authorized administrators and moderators. Verified Google Sign-In required.
             No unrestricted access to private video feeds.
           </p>
-          <button id="admin-signin-btn" class="btn btn-blue w-full btn-tall mt-4">
+          <button id="admin-signin-btn" class="btn btn-blue btn-lg w-full mt-3">
             Sign in with Google
           </button>
           ${state.adminShowOpenLink ? `
@@ -929,7 +1269,7 @@ function renderAdmin() {
               <a href="${esc(window.location.href)}" target="_blank" rel="noopener noreferrer" class="auth-link">Open in Browser to Sign In ↗</a>
             </div>
           ` : ''}
-          ${state.adminAuthError ? `<div class="banner banner-rose mt-4">${esc(state.adminAuthError)}</div>` : ''}
+          ${state.adminAuthError ? `<div class="banner banner-rose mt-4 text-left">${esc(state.adminAuthError)}</div>` : ''}
         </div>
       </div>
     `;
@@ -941,7 +1281,7 @@ function renderAdmin() {
 
   return `
     <div class="admin-wrap">
-      <div class="main-box">
+      <div class="card">
         <div class="between">
           <div>
             <h1 class="heading-24">Safety &amp; Moderation</h1>
@@ -1083,34 +1423,47 @@ function renderAdmin() {
 function renderLegal(type) {
   let title = 'Privacy Policy';
   let body = `
-    <p><strong>1. Minimal data:</strong> No account, email, phone number, or public username is required. Sessions are temporary with automatic expiry.</p>
-    <p><strong>2. Age assurance:</strong> Drift does not store raw identity documents, face images, or biometric templates. Only minimized eligibility metadata is retained. This preview uses a sandbox test adapter.</p>
+    <p><strong>1. Minimal data:</strong> No account, email, phone number, or public username is required. Sessions are temporary and expire automatically.</p>
+    <p><strong>2. Age assurance:</strong> Drift does not store raw identity documents, face images, or biometric templates. Only minimized eligibility metadata is retained. Live third-party verification must be configured and legally reviewed before public launch.</p>
     <p><strong>3. No default recording:</strong> Text and video conversations are not recorded by default. Messages clear when a conversation ends.</p>
-    <p><strong>4. Anonymity trade-offs:</strong> Enforceable adult-only restrictions and cross-session blocking require limited pseudonymous safety records. Complete untraceability is not promised.</p>
-    <p><strong>5. India compliance baseline:</strong> Designed for review against IT Act 2000, IT Rules 2021, DPDP Act 2023, DPDP Rules 2025, and POCSO Act 2012.</p>
+    <p><strong>4. Anonymity limitations:</strong> Enforceable adult-only restrictions and cross-session blocking require limited pseudonymous safety records. Complete untraceability is not guaranteed.</p>
+    <p><strong>5. India compliance baseline:</strong> Draft structured for qualified legal review against IT Act 2000, IT Rules 2021, DPDP Act 2023, DPDP Rules 2025, and POCSO Act 2012.</p>
   `;
   if (type === 'terms') {
     title = 'Terms & Conditions';
     body = `
-      <p><strong>Adults 18+ only:</strong> Declaring 18+ is notice only; communication remains blocked until backend age assurance succeeds.</p>
-      <p><strong>Prohibited conduct:</strong> Minor participation, grooming, exploitation, threats, coercion, harassment, hate speech, scams, and bypass attempts are prohibited.</p>
-      <p><strong>Mutual matchmaking:</strong> Drift never silently widens preferences and cannot guarantee a match when no compatible verified adult is waiting.</p>
+      <p><strong>Adults 18+ only:</strong> Checking the age confirmation box is a declaration only, not proof of age. Matching remains blocked until server-side age assurance succeeds.</p>
+      <p><strong>Prohibited conduct:</strong> Minor participation, grooming, exploitation, threats, coercion, harassment, hate speech, scams, and verification bypass attempts are strictly prohibited.</p>
+      <p><strong>Mutual matchmaking:</strong> Drift never silently broadens your preferences and cannot guarantee a match when no compatible verified adult is waiting.</p>
     `;
   } else if (type === 'guidelines') {
     title = 'Community Guidelines';
-    body = `<ul><li>Respect consent and disconnect boundaries.</li><li>Zero tolerance for minors, grooming, or exploitation.</li><li>Do not share personal contact details, OTPs, addresses, or payment info.</li><li>Report unsafe behaviour immediately.</li></ul>`;
+    body = `
+      <ul>
+        <li>Treat everyone respectfully and honor boundaries when someone disconnects.</li>
+        <li>Zero tolerance for minors, grooming, sexual exploitation, or abusive behavior.</li>
+        <li>Never share phone numbers, home addresses, OTPs, passwords, or payment details.</li>
+        <li>Report unsafe behavior immediately using the Report button.</li>
+      </ul>
+    `;
   } else if (type === 'safety') {
     title = 'Safety Information';
     body = `
-      <p><strong>Queue-first separation:</strong> Unverified visitors wait in Queue A. Only valid, unexpired signed adult assertions enter Queue B.</p>
-      <p><strong>Cross-mode restrictions:</strong> Safety suspensions apply across both text and video immediately.</p>
-      <p><strong>Text safety baseline:</strong> Messages are screened before relay; critical minor-safety signals disconnect and restrict the session.</p>
-      <p><strong>Video safety disclosure:</strong> Server-side AI video moderation is NOT active in this sandbox preview.</p>
+      <p><strong>Verified-only matching:</strong> Unverified visitors cannot exchange text or video until server-side age verification succeeds.</p>
+      <p><strong>Cross-mode protections:</strong> Safety restrictions apply across both text and video immediately.</p>
+      <p><strong>Text safety screening:</strong> Automated baseline screening runs before text messages are relayed and may pause or restrict high-risk conversations.</p>
+      <p><strong>Video moderation notice:</strong> Server-side AI video moderation is <strong>not active</strong> on this deployment. Do not rely on automated video screening.</p>
     `;
   } else if (type === 'report') {
     title = 'Report an Issue';
     body = state.pubReportDone
-      ? `<div class="banner banner-green"><strong>Report logged.</strong> Ref: <span class="mono">${esc(state.pubReportDone.reportId)}</span><br/>${esc(state.pubReportDone.message)}</div>`
+      ? `
+        <div class="banner banner-green">
+          <strong>Report submitted.</strong> Reference: <span class="mono">${esc(state.pubReportDone.reportId)}</span><br/>
+          ${esc(state.pubReportDone.message)}
+        </div>
+        <button class="btn mt-4" id="pub-report-reset-btn">Submit another report</button>
+      `
       : `
         <form id="public-report-form" class="stack">
           <div>
@@ -1124,21 +1477,27 @@ function renderLegal(type) {
           </div>
           <div>
             <label class="field-label" for="pub-desc">Description</label>
-            <textarea id="pub-desc" rows="4" required placeholder="Describe the issue or reference ID..."></textarea>
+            <textarea id="pub-desc" rows="4" maxlength="1000" required placeholder="Describe the issue or share a reference ID..."></textarea>
           </div>
           <div>
             <label class="field-label" for="pub-email">Contact email (optional)</label>
             <input id="pub-email" type="email" placeholder="you@example.com" />
           </div>
-          ${state.pubReportError ? `<div class="banner banner-rose">${esc(state.pubReportError)}</div>` : ''}
-          <div><button class="btn btn-blue" type="submit">Submit report</button></div>
+          ${state.pubReportError ? `<div class="banner banner-rose" role="alert">${esc(state.pubReportError)}</div>` : ''}
+          <div>
+            <button class="btn btn-blue" type="submit" ${state.pubReportSubmitting ? 'disabled' : ''}>
+              ${state.pubReportSubmitting ? 'Submitting…' : 'Submit report'}
+            </button>
+          </div>
         </form>
       `;
   }
   return `
     <div class="narrow-wrap">
-      <div class="banner banner-amber"><strong>Draft template — legal review required:</strong> India compliance baseline draft. Not legal advice or certification.</div>
-      <div class="main-box">
+      <div class="banner banner-amber">
+        <strong>Draft policy — legal review required:</strong> Not legal advice or compliance certification.
+      </div>
+      <div class="card">
         <div class="between mb-3">
           <h1 class="heading-26">${title}</h1>
           <button class="btn btn-sm" data-nav="/">Back</button>
@@ -1153,21 +1512,49 @@ function renderConsentModal() {
   if (!state.consentModalMode) return '';
   const c = state.consentChecks;
   const ready = c.adult && c.terms && c.privacy;
+  const isVideo = state.consentModalMode === 'video';
   return `
-    <div class="modal-backdrop">
-      <div class="modal-card" role="dialog" aria-modal="true">
-        <h2 class="heading-20">Confirm before starting (${esc(state.consentModalMode)})</h2>
-        <p class="auth-copy">
-          You will enter our waiting queue while a quick 18+ age check runs in the background.
-        </p>
-        <div class="banner banner-soft stack gap-10">
-          <label class="check-row"><input id="chk-adult" type="checkbox" ${c.adult ? 'checked' : ''} /><span>I confirm I am <strong>18+</strong> and understand this checkbox alone is not proof of age.</span></label>
-          <label class="check-row"><input id="chk-terms" type="checkbox" ${c.terms ? 'checked' : ''} /><span>I agree to the Terms &amp; Community Guidelines.</span></label>
-          <label class="check-row"><input id="chk-privacy" type="checkbox" ${c.privacy ? 'checked' : ''} /><span>I understand there is no default recording and limited safety records may be kept.</span></label>
+    <div class="modal-backdrop" id="consent-backdrop">
+      <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="consent-title">
+        <div class="modal-head">
+          <div>
+            <span class="badge ${isVideo ? 'badge-orange' : 'badge-blue'}">${isVideo ? 'Video Chat' : 'Text Chat'}</span>
+            <h2 id="consent-title" class="heading-20 mt-2">Before you start</h2>
+          </div>
+          <button class="btn btn-ghost btn-xs" id="consent-close-x" aria-label="Close dialog">${ICONS.close}</button>
         </div>
-        <div class="row justify-end mt-6">
-          <button class="btn btn-sm" id="consent-cancel-btn">Cancel</button>
-          <button class="btn btn-blue btn-sm" id="consent-confirm-btn" ${ready ? '' : 'disabled'}>Enter queue</button>
+        <p class="auth-copy">
+          Please review and confirm each item below before entering our waiting room.
+        </p>
+
+        <div class="consent-list">
+          <label class="check-card ${c.adult ? 'checked' : ''}">
+            <input id="chk-adult" type="checkbox" ${c.adult ? 'checked' : ''} />
+            <span>
+              <strong>I confirm that I am 18 years or older.</strong>
+              <span class="check-sub">This declaration is not proof of age. Age verification is checked separately on our server.</span>
+            </span>
+          </label>
+          <label class="check-card ${c.terms ? 'checked' : ''}">
+            <input id="chk-terms" type="checkbox" ${c.terms ? 'checked' : ''} />
+            <span>
+              I agree to the <button type="button" class="link-btn" data-nav-close-consent="/terms">Terms and Conditions</button> and <button type="button" class="link-btn" data-nav-close-consent="/guidelines">Community Guidelines</button>.
+            </span>
+          </label>
+          <label class="check-card ${c.privacy ? 'checked' : ''}">
+            <input id="chk-privacy" type="checkbox" ${c.privacy ? 'checked' : ''} />
+            <span>
+              I understand the <button type="button" class="link-btn" data-nav-close-consent="/privacy">privacy policy</button> and <button type="button" class="link-btn" data-nav-close-consent="/safety">safety information</button>.
+              <span class="check-sub">No default recording. Limited safety records may be kept for moderation and legal compliance.</span>
+            </span>
+          </label>
+        </div>
+
+        <div class="row justify-end mt-4">
+          <button type="button" class="btn" id="consent-cancel-btn">Cancel</button>
+          <button type="button" class="btn ${isVideo ? 'btn-orange' : 'btn-blue'}" id="consent-confirm-btn" ${ready ? '' : 'disabled'}>
+            Continue
+          </button>
         </div>
       </div>
     </div>
@@ -1177,33 +1564,49 @@ function renderConsentModal() {
 function renderReportModal() {
   if (!state.reportOpen) return '';
   return `
-    <div class="modal-backdrop">
-      <div class="modal-card" role="dialog" aria-modal="true">
-        <h2 class="heading-20">Report a safety issue</h2>
-        <p class="auth-copy">Minimal metadata only — full conversation is not recorded.</p>
-        ${state.reportResult ? `
-          <div class="banner banner-green">
-            <strong>Report recorded.</strong><br/>
-            <span class="mono">Ref: ${esc(state.reportResult.reportId)} · Case: ${esc(state.reportResult.caseId)}</span>
+    <div class="modal-backdrop" id="report-backdrop">
+      <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="report-title">
+        <div class="modal-head">
+          <div>
+            <h2 id="report-title" class="heading-20">Report this user</h2>
+            <p class="text-sm text-muted mt-1 m-0">Drift sends minimal report metadata only — conversations are not recorded by default.</p>
           </div>
-          <button class="btn btn-blue w-full mt-5" id="close-report-btn">Close</button>
+          <button class="btn btn-ghost btn-xs" id="close-report-x" aria-label="Close report dialog">${ICONS.close}</button>
+        </div>
+
+        ${state.reportResult ? `
+          <div class="banner banner-green mt-3" role="status">
+            <strong>Report received. Thank you for helping keep Drift safe.</strong><br/>
+            <span class="mono text-xs">Ref: ${esc(state.reportResult.reportId)} · Case: ${esc(state.reportResult.caseId)}</span>
+          </div>
+          <div class="row justify-end mt-4">
+            <button type="button" class="btn btn-blue" id="close-report-btn">Done</button>
+          </div>
         ` : `
-          <form id="report-submit-form" class="stack">
+          <form id="report-submit-form" class="stack mt-3">
             <div>
-              <label class="field-label" for="rpt-cat">Category</label>
-              <select id="rpt-cat">
-                ${REPORT_CATEGORIES.map(([id, label]) => `<option value="${id}" ${state.reportCategory === id ? 'selected' : ''}>${label}</option>`).join('')}
-              </select>
+              <span class="field-label">Select a reason</span>
+              <div class="report-cats">
+                ${REPORT_CATEGORIES.map(([id, label]) => `
+                  <button type="button" class="report-cat-btn ${state.reportCategory === id ? 'selected' : ''}" data-rpt-cat="${id}">${label}</button>
+                `).join('')}
+              </div>
             </div>
             <div>
-              <label class="field-label" for="rpt-desc">Details (optional)</label>
-              <textarea id="rpt-desc" rows="3" maxlength="1000">${esc(state.reportDesc)}</textarea>
+              <label class="field-label" for="rpt-desc">Additional details (optional)</label>
+              <textarea id="rpt-desc" rows="3" maxlength="1000" placeholder="Share anything relevant for our safety team...">${esc(state.reportDesc)}</textarea>
+              <div class="char-count" id="rpt-char-count">${state.reportDesc.length}/1000</div>
             </div>
-            <label class="check-row"><input id="rpt-end" type="checkbox" ${state.reportEndConv ? 'checked' : ''} /><span>End conversation &amp; exclude partner</span></label>
-            ${state.reportError ? `<div class="banner banner-rose">${esc(state.reportError)}</div>` : ''}
-            <div class="row justify-end">
-              <button type="button" class="btn btn-sm" id="close-report-btn">Cancel</button>
-              <button type="submit" class="btn btn-danger btn-sm">Submit report</button>
+            <label class="check-card ${state.reportEndConv ? 'checked' : ''}">
+              <input id="rpt-end" type="checkbox" ${state.reportEndConv ? 'checked' : ''} />
+              <span>End this conversation and avoid matching with this user again.</span>
+            </label>
+            ${state.reportError ? `<div class="banner banner-rose" role="alert">${esc(state.reportError)}</div>` : ''}
+            <div class="row justify-end mt-2">
+              <button type="button" class="btn" id="close-report-btn" ${state.reportSubmitting ? 'disabled' : ''}>Cancel</button>
+              <button type="submit" class="btn btn-danger" ${state.reportSubmitting ? 'disabled' : ''}>
+                ${state.reportSubmitting ? 'Submitting…' : 'Submit report'}
+              </button>
             </div>
           </form>
         `}
@@ -1213,6 +1616,12 @@ function renderReportModal() {
 }
 
 function render() {
+  // Preserve active text input focus & caret across real-time WebSocket updates
+  const activeEl = document.activeElement;
+  const activeId = activeEl?.id || '';
+  const selStart = typeof activeEl?.selectionStart === 'number' ? activeEl.selectionStart : null;
+  const selEnd = typeof activeEl?.selectionEnd === 'number' ? activeEl.selectionEnd : null;
+
   const isChatRoute = state.path === '/chat/text' || state.path === '/chat/video';
   let content = renderLanding();
   if (state.path === '/chat/text') content = renderChatRoom(false);
@@ -1228,21 +1637,46 @@ function render() {
     <div class="shell">
       ${renderHeader()}
       <main>${content}</main>
-      ${isChatRoute && isMatchedVerified() ? '' : renderFooter()}
+      ${isChatRoute && isMatchedVerified() && !state.findingNext ? '' : renderFooter()}
       ${renderConsentModal()}
       ${renderReportModal()}
     </div>
   `;
   attachEvents();
   if (state.path === '/chat/video') attachLocalStreamElement();
+
+  if (activeId && ['chat-message-input', 'landing-interest-input', 'admin-note-input', 'rpt-desc'].includes(activeId)) {
+    const nextEl = document.getElementById(activeId);
+    if (nextEl && !nextEl.disabled) {
+      nextEl.focus({ preventScroll: true });
+      if (selStart !== null && selEnd !== null && typeof nextEl.setSelectionRange === 'function') {
+        try { nextEl.setSelectionRange(selStart, selEnd); } catch {}
+      }
+    }
+  }
 }
 
 function attachEvents() {
   document.querySelectorAll('[data-nav]').forEach((el) => {
     el.onclick = () => navigate(el.getAttribute('data-nav'));
   });
+  document.querySelectorAll('[data-nav-close-consent]').forEach((el) => {
+    el.onclick = () => {
+      state.consentModalMode = null;
+      navigate(el.getAttribute('data-nav-close-consent'));
+    };
+  });
+
+  const retryHealth = document.getElementById('retry-health-btn');
+  if (retryHealth) retryHealth.onclick = () => fetchHealthStats().then(render);
+
   const hdrLang = document.getElementById('header-lang');
-  if (hdrLang) hdrLang.onchange = () => { state.preferences.language = hdrLang.value; };
+  if (hdrLang) hdrLang.onchange = () => {
+    state.preferences.language = hdrLang.value;
+    const prefLang = document.getElementById('pref-language');
+    if (prefLang) prefLang.value = hdrLang.value;
+    if (state.showMorePrefs) render();
+  };
 
   document.querySelectorAll('[data-start-mode]').forEach((el) => {
     el.onclick = () => {
@@ -1285,14 +1719,24 @@ function attachEvents() {
       render();
     };
   });
+  const langSel = document.getElementById('pref-language');
+  if (langSel) langSel.onchange = () => {
+    state.preferences.language = langSel.value;
+    if (hdrLang) hdrLang.value = langSel.value;
+    render();
+  };
   const intenSel = document.getElementById('pref-intention');
-  if (intenSel) intenSel.onchange = () => { state.preferences.intention = intenSel.value; };
+  if (intenSel) intenSel.onchange = () => { state.preferences.intention = intenSel.value; render(); };
   const idSel = document.getElementById('pref-identity');
   if (idSel) idSel.onchange = () => { state.preferences.identity = idSel.value; };
   const seekSel = document.getElementById('pref-seeking');
-  if (seekSel) seekSel.onchange = () => { state.preferences.seeking = seekSel.value; };
+  if (seekSel) seekSel.onchange = () => { state.preferences.seeking = seekSel.value; render(); };
 
-  // Consent
+  // Consent modal
+  const cBackdrop = document.getElementById('consent-backdrop');
+  if (cBackdrop) cBackdrop.onclick = (e) => {
+    if (e.target === cBackdrop) { state.consentModalMode = null; render(); }
+  };
   const chkA = document.getElementById('chk-adult');
   if (chkA) chkA.onchange = () => { state.consentChecks.adult = chkA.checked; render(); };
   const chkT = document.getElementById('chk-terms');
@@ -1301,6 +1745,8 @@ function attachEvents() {
   if (chkP) chkP.onchange = () => { state.consentChecks.privacy = chkP.checked; render(); };
   const cCancel = document.getElementById('consent-cancel-btn');
   if (cCancel) cCancel.onclick = () => { state.consentModalMode = null; render(); };
+  const cCloseX = document.getElementById('consent-close-x');
+  if (cCloseX) cCloseX.onclick = () => { state.consentModalMode = null; render(); };
   const cConfirm = document.getElementById('consent-confirm-btn');
   if (cConfirm) cConfirm.onclick = () => {
     const mode = state.consentModalMode;
@@ -1308,13 +1754,7 @@ function attachEvents() {
     beginQueueFirstSession(mode);
   };
 
-  // Quick start
-  const qsText = document.getElementById('quick-start-text');
-  if (qsText) qsText.onclick = () => beginQueueFirstSession('text');
-  const qsVideo = document.getElementById('quick-start-video');
-  if (qsVideo) qsVideo.onclick = () => beginQueueFirstSession('video');
-
-  // Age assurance
+  // Developer sandbox controls (only present when state.sandboxDevToolsEnabled === true)
   document.querySelectorAll('[data-age-outcome]').forEach((el) => {
     el.onclick = () => submitSandboxAgeCheck(el.getAttribute('data-age-outcome'));
   });
@@ -1341,19 +1781,9 @@ function attachEvents() {
     render();
   };
   const rejoinBtn = document.getElementById('rejoin-queue-btn');
-  if (rejoinBtn) rejoinBtn.onclick = async () => {
-    const res = await apiFetch('/api/v1/matchmaking/join', { method: 'POST', body: '{}' }, { useSession: true });
-    state.session = res.session;
-    state.waitEstimateSeconds = res.waitEstimateSeconds;
-    render();
-  };
+  if (rejoinBtn) rejoinBtn.onclick = () => findNextStranger();
   const leaveQueueBtn = document.getElementById('leave-queue-btn');
-  if (leaveQueueBtn) leaveQueueBtn.onclick = async () => {
-    try { await apiFetch('/api/v1/matchmaking/leave', { method: 'POST', body: JSON.stringify({ terminateSession: true }) }, { useSession: true }); } catch {}
-    clearSessionLocal();
-    fetchHealthStats();
-    navigate('/');
-  };
+  if (leaveQueueBtn) leaveQueueBtn.onclick = leaveSessionAndGoHome;
   const secondTab = document.getElementById('open-second-tab-btn');
   if (secondTab) secondTab.onclick = () => {
     window.open(state.path === '/chat/video' ? '/chat/video' : '/chat/text', '_blank', 'noopener,noreferrer');
@@ -1385,7 +1815,13 @@ function attachEvents() {
       if (msgInput) msgInput.value = '';
     };
   }
-  // Classic two-tap Disconnect -> New!
+  const nextBtn = document.getElementById('chat-next-btn');
+  if (nextBtn) nextBtn.onclick = () => findNextStranger();
+  const videoNextBtn = document.getElementById('video-next-btn');
+  if (videoNextBtn) videoNextBtn.onclick = () => findNextStranger();
+  const videoEndBtn = document.getElementById('video-end-btn');
+  if (videoEndBtn) videoEndBtn.onclick = leaveSessionAndGoHome;
+
   const discBtn = document.getElementById('chat-disconnect-btn');
   if (discBtn) discBtn.onclick = async () => {
     if (!state.confirmStop) {
@@ -1393,36 +1829,22 @@ function attachEvents() {
       render();
       return;
     }
-    state.confirmStop = false;
-    state.messages = [];
-    state.safetyBanner = null;
-    cleanupPeer();
-    const res = await apiFetch('/api/v1/matchmaking/join', { method: 'POST', body: '{}' }, { useSession: true });
-    state.session = res.session;
-    state.waitEstimateSeconds = res.waitEstimateSeconds;
-    render();
+    await leaveSessionAndGoHome();
   };
   const blockBtn = document.getElementById('chat-block-btn');
-  if (blockBtn) blockBtn.onclick = async () => {
-    state.messages = [];
-    await apiFetch('/api/v1/matchmaking/leave', { method: 'POST', body: JSON.stringify({ blockPair: true }) }, { useSession: true });
-    const res = await apiFetch('/api/v1/matchmaking/join', { method: 'POST', body: '{}' }, { useSession: true });
-    state.session = res.session;
-    render();
-  };
+  if (blockBtn) blockBtn.onclick = () => findNextStranger({ blockPair: true });
   const leaveBtn = document.getElementById('chat-leave-btn');
-  if (leaveBtn) leaveBtn.onclick = async () => {
-    try { await apiFetch('/api/v1/matchmaking/leave', { method: 'POST', body: JSON.stringify({ terminateSession: true }) }, { useSession: true }); } catch {}
-    clearSessionLocal();
-    fetchHealthStats();
-    navigate('/');
-  };
+  if (leaveBtn) leaveBtn.onclick = leaveSessionAndGoHome;
   const dismissBanner = document.getElementById('dismiss-banner-btn');
   if (dismissBanner) dismissBanner.onclick = () => { state.safetyBanner = null; render(); };
+  const reconnectBtn = document.getElementById('reconnect-ws-btn');
+  if (reconnectBtn) reconnectBtn.onclick = () => { connectChatWs(); render(); };
 
   // Video
   const enMedia = document.getElementById('enable-media-btn');
   if (enMedia) enMedia.onclick = requestCameraAndMic;
+  const retryMedia = document.getElementById('retry-media-btn');
+  if (retryMedia) retryMedia.onclick = requestCameraAndMic;
   const togCam = document.getElementById('toggle-cam-btn');
   if (togCam) togCam.onclick = () => {
     if (!localStream) return;
@@ -1441,44 +1863,82 @@ function attachEvents() {
   };
 
   // Report modal
+  const rBackdrop = document.getElementById('report-backdrop');
+  if (rBackdrop) rBackdrop.onclick = (e) => {
+    if (e.target === rBackdrop && !state.reportSubmitting) { state.reportOpen = false; render(); }
+  };
   const openRpt = document.getElementById('open-report-btn');
   if (openRpt) openRpt.onclick = () => { state.reportOpen = true; state.reportResult = null; state.reportError = ''; render(); };
   const closeRpt = document.getElementById('close-report-btn');
   if (closeRpt) closeRpt.onclick = () => { state.reportOpen = false; render(); };
+  const closeRptX = document.getElementById('close-report-x');
+  if (closeRptX) closeRptX.onclick = () => { state.reportOpen = false; render(); };
+  document.querySelectorAll('[data-rpt-cat]').forEach((el) => {
+    el.onclick = () => { state.reportCategory = el.getAttribute('data-rpt-cat'); render(); };
+  });
+  const rptDesc = document.getElementById('rpt-desc');
+  if (rptDesc) rptDesc.oninput = () => {
+    state.reportDesc = rptDesc.value;
+    const cnt = document.getElementById('rpt-char-count');
+    if (cnt) cnt.textContent = `${rptDesc.value.length}/1000`;
+  };
+  const rptEnd = document.getElementById('rpt-end');
+  if (rptEnd) rptEnd.onchange = () => { state.reportEndConv = rptEnd.checked; render(); };
   const rptForm = document.getElementById('report-submit-form');
   if (rptForm) rptForm.onsubmit = async (e) => {
     e.preventDefault();
-    state.reportCategory = document.getElementById('rpt-cat').value;
-    state.reportDesc = document.getElementById('rpt-desc').value;
-    state.reportEndConv = document.getElementById('rpt-end').checked;
+    state.reportSubmitting = true;
+    state.reportError = '';
+    render();
     try {
       const res = await apiFetch('/api/v1/reports/create', {
         method: 'POST',
-        body: JSON.stringify({ category: state.reportCategory, description: state.reportDesc, endConversation: state.reportEndConv }),
+        body: JSON.stringify({
+          category: state.reportCategory,
+          description: state.reportDesc,
+          endConversation: state.reportEndConv,
+        }),
       }, { useSession: true });
       state.reportResult = res;
       if (res.session) state.session = res.session;
-      state.messages = [];
-      cleanupPeer();
-    } catch (err) { state.reportError = err.message; }
-    render();
+      if (state.reportEndConv) {
+        state.messages = [];
+        state.partnerEnded = true;
+        cleanupPeer();
+      }
+    } catch (err) {
+      state.reportError = err.payload?.code === 'DUPLICATE_REPORT'
+        ? 'You have already submitted this report for the current conversation.'
+        : (err.message || 'Could not submit report. Please try again.');
+    } finally {
+      state.reportSubmitting = false;
+      render();
+    }
   };
 
   // Public report
+  const pubReset = document.getElementById('pub-report-reset-btn');
+  if (pubReset) pubReset.onclick = () => { state.pubReportDone = null; state.pubReportError = ''; render(); };
   const pubForm = document.getElementById('public-report-form');
   if (pubForm) pubForm.onsubmit = async (e) => {
     e.preventDefault();
+    state.pubReportSubmitting = true;
+    state.pubReportError = '';
+    const category = document.getElementById('pub-cat').value;
+    const description = document.getElementById('pub-desc').value;
+    const contactEmail = document.getElementById('pub-email').value;
+    render();
     try {
       state.pubReportDone = await apiFetch('/api/v1/reports/public', {
         method: 'POST',
-        body: JSON.stringify({
-          category: document.getElementById('pub-cat').value,
-          description: document.getElementById('pub-desc').value,
-          contactEmail: document.getElementById('pub-email').value,
-        }),
+        body: JSON.stringify({ category, description, contactEmail }),
       });
-    } catch (err) { state.pubReportError = err.message; }
-    render();
+    } catch (err) {
+      state.pubReportError = err.message || 'Could not submit report.';
+    } finally {
+      state.pubReportSubmitting = false;
+      render();
+    }
   };
 
   // Admin

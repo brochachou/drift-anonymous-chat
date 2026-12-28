@@ -60,7 +60,7 @@ const CASE_ID_RE = /^CAS-[A-F0-9]{12}$/;
 const REPORT_ID_RE = /^RPT-[A-F0-9]{12}$/;
 const SESSION_REF_RE = /^SES-[A-F0-9]{12}$/;
 
-function setSecurityHeaders(res) {
+function setSecurityHeaders(req, res) {
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('X-Frame-Options', 'SAMEORIGIN');
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
@@ -83,7 +83,10 @@ function setSecurityHeaders(res) {
       "frame-ancestors 'self'",
     ].join('; ')
   );
-  if (config.isProduction) {
+  const isHttps =
+    req?.socket?.encrypted ||
+    String(req?.headers?.['x-forwarded-proto'] || '').split(',')[0].trim() === 'https';
+  if (config.isProduction && isHttps) {
     res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
   }
 }
@@ -242,12 +245,17 @@ async function handleApi(req, res, url) {
   }
 
   if (method === 'GET' && pathname === '/api/v1/health') {
+    const sandboxDevToolsEnabled =
+      config.adapterMode === 'sandbox_test' &&
+      (!config.isProduction || process.env.ENABLE_SANDBOX_UI === 'true');
     return sendJson(res, 200, {
       ok: true,
       service: 'drift-anonymous-chat',
       time: new Date().toISOString(),
       videoSafety: getVideoSafetyStatus(),
       adultContentCategoryEnabled: config.adultContentCategoryEnabled,
+      ageAssuranceMode: config.adapterMode === 'sandbox_test' ? 'sandbox' : 'provider',
+      sandboxDevToolsEnabled,
       rateLimitBackend: getRateLimitBackendName(),
       stats: sessionStore.getStats(),
     });
@@ -834,7 +842,7 @@ function serveStatic(req, res, pathname) {
 }
 
 const server = http.createServer(async (req, res) => {
-  setSecurityHeaders(res);
+  setSecurityHeaders(req, res);
   const url = new URL(req.url || '/', `http://${req.headers.host || 'localhost'}`);
 
   try {
