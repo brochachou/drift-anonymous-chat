@@ -186,12 +186,24 @@ class FirestoreRestRepository {
     }
   }
 
+  _assertSafeId(id) {
+    if (typeof id !== 'string' || !/^[A-Za-z0-9_.-]{1,128}$/.test(id) || id === '.' || id === '..') {
+      throw new Error('Invalid document identifier');
+    }
+  }
+
   // --- Admin profiles ---
   async getAdminProfile(uid) {
+    this._assertSafeId(uid);
     return this._getDoc('admin_profiles', uid);
   }
 
-  async ensureOrBootstrapAdmin({ uid, email, displayName }, bootstrapEmail) {
+  async ensureOrBootstrapAdmin(
+    { uid, email, displayName },
+    allowedEmails = [],
+    { allowOpenDevBootstrap = false } = {}
+  ) {
+    this._assertSafeId(uid);
     const now = new Date().toISOString();
     const existing = await this._getDoc('admin_profiles', uid);
     if (existing) {
@@ -202,7 +214,11 @@ class FirestoreRestRepository {
     }
 
     const emailLower = (email || '').trim().toLowerCase();
-    if (bootstrapEmail && emailLower === bootstrapEmail) {
+    const allowList = Array.isArray(allowedEmails)
+      ? allowedEmails.map((e) => String(e).trim().toLowerCase()).filter(Boolean)
+      : [String(allowedEmails || '').trim().toLowerCase()].filter(Boolean);
+
+    if (emailLower && allowList.includes(emailLower)) {
       const profile = {
         uid,
         email: emailLower,
@@ -216,8 +232,13 @@ class FirestoreRestRepository {
       return profile;
     }
 
-    // Never allow arbitrary first-user admin claiming in production
-    if (!process.env.K_SERVICE && process.env.NODE_ENV !== 'production' && !bootstrapEmail) {
+    // Disabled by default everywhere; requires explicit ADMIN_ALLOW_OPEN_DEV_BOOTSTRAP=true outside production
+    if (
+      allowOpenDevBootstrap &&
+      !process.env.K_SERVICE &&
+      process.env.NODE_ENV !== 'production' &&
+      allowList.length === 0
+    ) {
       const all = await this._listCollection('admin_profiles', 'createdAt', 1);
       if (all.length === 0) {
         const profile = {

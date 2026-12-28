@@ -195,12 +195,25 @@ function isMatchedVerified() {
   );
 }
 
-function connectChatWs() {
+async function connectChatWs() {
   if (!state.sessionId) return;
   if (chatWs && chatWs.readyState <= 1) return;
-  const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
   state.wsStatus = 'connecting';
-  chatWs = new WebSocket(`${proto}//${window.location.host}/ws/chat?sessionId=${encodeURIComponent(state.sessionId)}`);
+  let ticket;
+  try {
+    const issued = await apiFetch(
+      '/api/v1/sessions/ws-ticket',
+      { method: 'POST', body: JSON.stringify({ channel: 'chat' }) },
+      { useSession: true }
+    );
+    ticket = issued.ticket;
+  } catch (err) {
+    state.wsStatus = 'disconnected';
+    state.errorMessage = err.message || 'Unable to establish secure chat connection.';
+    return;
+  }
+  const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+  chatWs = new WebSocket(`${proto}//${window.location.host}/ws/chat?ticket=${encodeURIComponent(ticket)}`);
 
   chatWs.onopen = () => {
     state.wsStatus = 'connected';
@@ -393,8 +406,24 @@ async function startVideoSignalling() {
     attachLocalStreamElement();
   };
 
+  let ticket;
+  try {
+    const issued = await apiFetch(
+      '/api/v1/sessions/ws-ticket',
+      { method: 'POST', body: JSON.stringify({ channel: 'signalling' }) },
+      { useSession: true }
+    );
+    ticket = issued.ticket;
+  } catch (err) {
+    state.mediaError = err.message || 'Signalling ticket denied.';
+    state.rtcState = 'failed';
+    cleanupPeer();
+    render();
+    return;
+  }
+
   const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-  sigWs = new WebSocket(`${proto}//${window.location.host}/ws/signalling?sessionId=${encodeURIComponent(state.sessionId)}`);
+  sigWs = new WebSocket(`${proto}//${window.location.host}/ws/signalling?ticket=${encodeURIComponent(ticket)}`);
 
   peerConn.onicecandidate = (evt) => {
     if (evt.candidate && sigWs?.readyState === 1) {

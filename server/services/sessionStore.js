@@ -59,8 +59,9 @@ class SessionStore {
     this.restrictedTokens = new Map(); // hashed pseudonymous restriction key -> { reason, expiresAt }
     this.chatSockets = new Map(); // sessionId -> ws
     this.signallingSockets = new Map(); // sessionId -> ws
+    this.wsTickets = new Map(); // ticket -> { sessionId, channel, expiresAtMs }
 
-    // Sweep expired and abandoned sessions, queues, and exclusions every 10s
+    // Sweep expired and abandoned sessions, queues, tickets, and exclusions every 10s
     this._timer = setInterval(() => this.sweepExpired(), 10_000);
     if (this._timer.unref) this._timer.unref();
   }
@@ -173,8 +174,33 @@ class SessionStore {
     };
   }
 
+  isValidSessionIdFormat(sessionId) {
+    return typeof sessionId === 'string' && /^sid_[a-f0-9]{48}$/.test(sessionId);
+  }
+
+  issueWsTicket(sessionId, channel = 'chat') {
+    const session = this.getSession(sessionId);
+    if (!session || session.safety.restricted) return null;
+    if (channel !== 'chat' && channel !== 'signalling') return null;
+    const ticket = `wst_${crypto.randomBytes(24).toString('hex')}`;
+    const expiresAtMs = Date.now() + (config.retention?.wsTicketTtlMs || 30_000);
+    this.wsTickets.set(ticket, { sessionId, channel, expiresAtMs });
+    return { ticket, expiresAt: new Date(expiresAtMs).toISOString() };
+  }
+
+  consumeWsTicket(ticket, expectedChannel) {
+    if (typeof ticket !== 'string' || !/^wst_[a-f0-9]{48}$/.test(ticket)) return null;
+    const record = this.wsTickets.get(ticket);
+    if (!record) return null;
+    // Always delete immediately so tickets are strictly single-use
+    this.wsTickets.delete(ticket);
+    if (Date.now() > record.expiresAtMs) return null;
+    if (record.channel !== expectedChannel) return null;
+    return record.sessionId;
+  }
+
   getSession(sessionId) {
-    if (!sessionId) return null;
+    if (!this.isValidSessionIdFormat(sessionId)) return null;
     const session = this.sessions.get(sessionId);
     if (!session) return null;
     if (Date.now() > session.expiresAtMs && session.state !== SESSION_STATES.EXPIRED) {
@@ -186,6 +212,7 @@ class SessionStore {
   }
 
   getSessionByRef(sessionRef) {
+    if (typeof sessionRef !== 'string' || !/^SES-[A-F0-9]{12}$/.test(sessionRef)) return null;
     const id = this.refToId.get(sessionRef);
     return id ? this.getSession(id) : null;
   }
@@ -419,6 +446,9 @@ class SessionStore {
     }
     this.sessions.delete(session.sessionId);
     this.refToId.delete(session.sessionRef);
+    for (const [ticket, info] of this.wsTickets.entries()) {
+      if (info.sessionId === sessionId) this.wsTickets.delete(ticket);
+    }
     return ended;
   }
 
@@ -460,6 +490,9 @@ class SessionStore {
     }
     for (const [k, rec] of this.restrictedTokens.entries()) {
       if (now > rec.expiresAt) this.restrictedTokens.delete(k);
+    }
+    for (const [ticket, info] of this.wsTickets.entries()) {
+      if (now > info.expiresAtMs) this.wsTickets.delete(ticket);
     }
   }
 

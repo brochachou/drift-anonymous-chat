@@ -3,6 +3,7 @@ import { config } from '../config.js';
 import { sessionStore, SESSION_STATES } from '../services/sessionStore.js';
 import { analyzeTextMessage } from '../services/textSafetyService.js';
 import { evaluateAndAct } from '../services/riskEngine.js';
+import { consumeRateLimit } from '../middleware/rateLimit.js';
 
 function safeSend(ws, payload) {
   if (ws && ws.readyState === 1) {
@@ -84,10 +85,6 @@ export function attachChatWebSocket(ws, sessionId) {
     session: sessionStore.getPublicSessionView(session),
   });
 
-  // Simple per-socket message burst guard
-  let msgWindowStart = Date.now();
-  let msgWindowCount = 0;
-
   ws.on('message', async (raw) => {
     const active = sessionStore.getSession(sessionId);
     if (!active) {
@@ -147,6 +144,14 @@ export function attachChatWebSocket(ws, sessionId) {
     }
 
     if (data.type === 'typing') {
+      const rl = await consumeRateLimit({
+        prefix: 'ws_typing:sess',
+        identifier: active.sessionRef,
+        max: config.rateLimits.chatTypingPer10Sec,
+        windowMs: 10_000,
+        enableCooldown: false,
+      });
+      if (!rl.allowed) return;
       notifySession(partner.sessionId, {
         type: 'typing',
         isTyping: Boolean(data.isTyping),
@@ -155,17 +160,19 @@ export function attachChatWebSocket(ws, sessionId) {
     }
 
     if (data.type === 'message') {
-      const now = Date.now();
-      if (now - msgWindowStart > 10_000) {
-        msgWindowStart = now;
-        msgWindowCount = 0;
-      }
-      msgWindowCount += 1;
-      if (msgWindowCount > 25) {
+      const rl = await consumeRateLimit({
+        prefix: 'ws_msg:sess',
+        identifier: active.sessionRef,
+        max: config.rateLimits.chatMsgPer10Sec,
+        windowMs: 10_000,
+        enableCooldown: true,
+      });
+      if (!rl.allowed) {
         safeSend(ws, {
           type: 'error',
           code: 'RATE_LIMITED',
-          message: 'Sending messages too quickly. Please wait a moment.',
+          retryAfterSec: rl.retryAfterSec,
+          message: `Sending messages too quickly. Please wait ${rl.retryAfterSec}s.`,
         });
         return;
       }

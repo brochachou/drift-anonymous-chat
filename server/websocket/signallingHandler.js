@@ -1,4 +1,5 @@
 import { sessionStore, SESSION_STATES } from '../services/sessionStore.js';
+import { consumeRateLimit } from '../middleware/rateLimit.js';
 
 function safeSend(ws, payload) {
   if (ws && ws.readyState === 1) {
@@ -44,7 +45,7 @@ export function attachSignallingWebSocket(ws, sessionId) {
     initiator: match ? match.aId === sessionId : false,
   });
 
-  ws.on('message', (raw) => {
+  ws.on('message', async (raw) => {
     const active = sessionStore.getSession(sessionId);
     if (!active || active.safety.restricted || !sessionStore.isAgeVerifiedValid(active)) {
       safeSend(ws, {
@@ -79,6 +80,14 @@ export function attachSignallingWebSocket(ws, sessionId) {
     }
 
     if (['offer', 'answer', 'ice-candidate', 'media-state'].includes(data.type)) {
+      const rl = await consumeRateLimit({
+        prefix: 'ws_signal:sess',
+        identifier: active.sessionRef,
+        max: 120,
+        windowMs: 10_000,
+        enableCooldown: false,
+      });
+      if (!rl.allowed) return;
       sessionStore.transition(active, SESSION_STATES.ACTIVE_CHAT);
       const partnerWs = sessionStore.signallingSockets.get(partner.sessionId);
       safeSend(partnerWs, {
