@@ -192,6 +192,45 @@ test('Production UI gating: /api/v1/health sets sandboxDevToolsEnabled=false in 
   assert.equal(res.status, 200);
   const data = await res.json();
   assert.equal(data.sandboxDevToolsEnabled, false, 'Sandbox dev controls must be hidden in production');
+  assert.equal(data.publicVideoEnabled, false, 'Public video must stay disabled in production until safety controls are active');
+  assert.equal(data.ageAssuranceMode, 'sandbox');
+});
+
+test('Development UI gating: /api/v1/health enables sandbox dev tools in development mode', async (t) => {
+  const devPort = 8098;
+  const devProc = spawn('node', ['server.js'], {
+    env: {
+      PATH: process.env.PATH,
+      PORT: String(devPort),
+      NODE_ENV: 'development',
+      ALLOW_EPHEMERAL_SECRETS: 'true',
+      AGE_ASSURANCE_ADAPTER: 'sandbox_test',
+    },
+    stdio: ['ignore', 'pipe', 'pipe'],
+  });
+  t.after(() => devProc.kill('SIGTERM'));
+
+  await new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error('Dev test server boot timeout')), 5000);
+    devProc.stdout.on('data', (chunk) => {
+      if (chunk.toString().includes('Drift server')) {
+        clearTimeout(timer);
+        resolve();
+      }
+    });
+    devProc.on('exit', (code) => {
+      if (code !== null && code !== 0) {
+        clearTimeout(timer);
+        reject(new Error(`Dev server exited early (${code})`));
+      }
+    });
+  });
+
+  const res = await fetch(`http://localhost:${devPort}/api/v1/health`);
+  assert.equal(res.status, 200);
+  const data = await res.json();
+  assert.equal(data.sandboxDevToolsEnabled, true);
+  assert.equal(data.publicVideoEnabled, true);
   assert.equal(data.ageAssuranceMode, 'sandbox');
 });
 

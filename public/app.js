@@ -69,6 +69,7 @@ const state = {
   onlineStats: { activeSessions: 0, queueACount: 0, queueBCount: 0, activeTextChats: 0, activeVideoChats: 0 },
   ageAssuranceMode: 'provider',
   sandboxDevToolsEnabled: false,
+  publicVideoEnabled: false,
   // Consent modal
   consentModalMode: null,
   consentChecks: { adult: false, terms: false, privacy: false },
@@ -188,12 +189,20 @@ async function fetchHealthStats() {
     state.serverOffline = false;
     if (h.stats) state.onlineStats = h.stats;
     if (h.videoSafety) state.videoSafety = h.videoSafety;
+    const prevSandbox = state.sandboxDevToolsEnabled;
+    const prevVideo = state.publicVideoEnabled;
     if (h.ageAssuranceMode) state.ageAssuranceMode = h.ageAssuranceMode;
     state.sandboxDevToolsEnabled = Boolean(h.sandboxDevToolsEnabled);
+    state.publicVideoEnabled = Boolean(h.publicVideoEnabled);
     updateHeaderOnlineCount();
-    if (state.path === '/' && !state.consentModalMode) {
-      const offlineBanner = document.getElementById('server-offline-banner');
-      if (offlineBanner) render();
+    if (
+      state.path === '/' &&
+      !state.consentModalMode &&
+      (document.getElementById('server-offline-banner') ||
+        prevSandbox !== state.sandboxDevToolsEnabled ||
+        prevVideo !== state.publicVideoEnabled)
+    ) {
+      render();
     }
   } catch (err) {
     if (err?.status === 0 || (err?.status >= 500 && err?.status < 600)) {
@@ -776,7 +785,7 @@ function renderLanding() {
         <div class="blue-notice">
           <p class="blue-notice-title">Adults 18+ only. Keep it clean.</p>
           <p class="blue-notice-sub">
-            Text safety active · AI video moderation is <strong>not active</strong> · Adult category disabled
+            Text safety active · ${state.publicVideoEnabled ? 'AI video moderation is <strong>not active</strong> (dev preview)' : 'Video chat paused until safety controls are active'} · Adult category disabled
           </p>
         </div>
 
@@ -805,11 +814,11 @@ function renderLanding() {
             <div class="start-buttons">
               <button type="button" id="start-text-chat-btn" class="btn-blue-big" data-start-mode="text">Text</button>
               <span class="or-word">or</span>
-              <button type="button" id="start-video-chat-btn" class="btn-blue-big" data-start-mode="video">Video</button>
+              <button type="button" id="start-video-chat-btn" class="btn-blue-big" data-start-mode="video" ${state.publicVideoEnabled ? '' : 'disabled'}>Video</button>
             </div>
             <div class="sub-mode-notes">
               <span>18+ check required</span>
-              <span>Camera optional</span>
+              <span>${state.publicVideoEnabled ? 'Camera optional (dev)' : 'Paused · safety pending'}</span>
             </div>
           </div>
         </div>
@@ -902,6 +911,16 @@ function renderDevSandboxPanel(verified, restricted, failed) {
   `;
 }
 
+function getFriendlyAgeFailureMessage(status) {
+  if (status === 'expired') {
+    return 'Your age check expired. Please try again to continue.';
+  }
+  if (status === 'invalid_signature' || status === 'session_mismatch') {
+    return "We couldn't confirm your age check. Please start a fresh check to continue.";
+  }
+  return "We couldn't confirm you are 18 or older. You cannot join chats without verification.";
+}
+
 function renderWaiting(modeLabel) {
   const s = state.session;
   const p = state.preferences;
@@ -914,22 +933,26 @@ function renderWaiting(modeLabel) {
   const longWait = verified && !restricted && (s?.queue?.waitSeconds ?? 0) >= 20;
 
   let title = 'Finding someone for you...';
-  let subtitle = 'Looking for someone compatible. This may take a moment.';
+  let subtitle = 'Completing your age verification securely.';
+  let statusBanner = '';
   let showSpinner = !restricted && !failed && !noProviderInProd;
 
   if (restricted) {
     title = 'Conversation access paused';
-    subtitle = s?.safety?.restrictionReason || 'Your session is currently restricted across text and video.';
+    subtitle = 'Your session is currently restricted across text and video.';
   } else if (failed) {
     title = status === 'expired' ? 'Age check expired' : "Age verification couldn't be completed";
-    subtitle = state.errorMessage || s?.ageAssurance?.lastFailureReason || 'You have not been matched with anyone.';
+    subtitle = state.sandboxDevToolsEnabled
+      ? (state.errorMessage || s?.ageAssurance?.lastFailureReason || getFriendlyAgeFailureMessage(status))
+      : getFriendlyAgeFailureMessage(status);
   } else if (noProviderInProd) {
     title = 'Age verification is currently unavailable';
-    subtitle = 'Live third-party 18+ verification is not yet enabled on this deployment. No messages or video have been enabled.';
-  } else if (!verified) {
-    subtitle = 'Completing your age verification securely.';
-  } else if (longWait) {
-    subtitle = 'No compatible verified adult is available right now. Keep waiting or go back to adjust preferences.';
+    subtitle = 'Live 18+ age verification is not enabled on this preview deployment yet. You have not been matched, and no chat or video has been enabled.';
+  } else if (verified) {
+    statusBanner = '<div class="banner banner-green mt-3" role="status">Age verification complete.</div>';
+    subtitle = longWait
+      ? 'No compatible verified adult is available right now. Keep waiting or go back to adjust preferences.'
+      : 'Looking for someone compatible. This may take a moment.';
   }
 
   return `
@@ -945,6 +968,7 @@ function renderWaiting(modeLabel) {
         ${showSpinner ? `<div class="spinner mt-3" role="status" aria-label="Loading"></div>` : ''}
         <h1 class="waiting-title">${title}</h1>
         <p class="waiting-sub">${esc(subtitle)}</p>
+        ${statusBanner}
 
         ${state.errorMessage && !failed ? `<div class="banner banner-rose mt-4 text-left" role="alert">${esc(state.errorMessage)}</div>` : ''}
 
@@ -961,7 +985,7 @@ function renderWaiting(modeLabel) {
         <div class="row justify-center mt-5">
           ${failed && !restricted ? `<button class="btn btn-blue btn-sm" id="retry-age-btn" ${state.busy ? 'disabled' : ''}>Try again</button>` : ''}
           ${verified && !restricted && !s?.queue?.stage ? `<button class="btn btn-blue btn-sm" id="rejoin-queue-btn">Resume</button>` : ''}
-          <button class="btn btn-sm" id="leave-queue-btn">${noProviderInProd || restricted || failed ? 'Return home' : 'Cancel / Leave'}</button>
+          <button class="btn btn-sm" id="leave-queue-btn">Leave</button>
         </div>
       </div>
 
@@ -979,6 +1003,24 @@ function renderConnectionStatus() {
 }
 
 function renderChatRoom(isVideo) {
+  if (isVideo && !state.publicVideoEnabled) {
+    return `
+      <div class="narrow-wrap">
+        <div class="main-box waiting-card">
+          <span class="badge badge-amber">Video paused</span>
+          <h1 class="waiting-title">Video chat is not available yet</h1>
+          <p class="waiting-sub">
+            AI video moderation is not active on this deployment. Public video chat stays disabled until required safety controls are operational.
+          </p>
+          <div class="row justify-center mt-5">
+            <button class="btn btn-sm" data-nav="/">Back</button>
+            <button class="btn btn-blue btn-sm" data-start-mode="text">Start Text Chat</button>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
   if (!state.sessionId || !state.session) {
     return `
       <div class="narrow-wrap">
@@ -1510,7 +1552,9 @@ function attachEvents() {
 
   document.querySelectorAll('[data-start-mode]').forEach((el) => {
     el.onclick = () => {
-      state.consentModalMode = el.getAttribute('data-start-mode');
+      const mode = el.getAttribute('data-start-mode');
+      if (mode === 'video' && !state.publicVideoEnabled) return;
+      state.consentModalMode = mode;
       state.consentChecks = { adult: false, terms: false, privacy: false };
       render();
     };

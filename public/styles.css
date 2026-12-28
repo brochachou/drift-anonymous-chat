@@ -408,6 +408,14 @@ main {
   background: linear-gradient(180deg, #45a4fa 0%, var(--blue-hover) 100%);
 }
 
+.btn-blue-big:disabled {
+  background: #cbd5e1;
+  border-color: #94a3b8;
+  color: #475569;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
 .or-word {
   font-size: 13px;
   color: #333333;

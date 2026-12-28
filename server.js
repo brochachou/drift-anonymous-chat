@@ -248,6 +248,8 @@ async function handleApi(req, res, url) {
     const sandboxDevToolsEnabled =
       config.adapterMode === 'sandbox_test' &&
       (!config.isProduction || process.env.ENABLE_SANDBOX_UI === 'true');
+    const publicVideoEnabled =
+      !config.isProduction || process.env.ENABLE_PUBLIC_VIDEO === 'true';
     return sendJson(res, 200, {
       ok: true,
       service: 'drift-anonymous-chat',
@@ -256,6 +258,7 @@ async function handleApi(req, res, url) {
       adultContentCategoryEnabled: config.adultContentCategoryEnabled,
       ageAssuranceMode: config.adapterMode === 'sandbox_test' ? 'sandbox' : 'provider',
       sandboxDevToolsEnabled,
+      publicVideoEnabled,
       rateLimitBackend: getRateLimitBackendName(),
       stats: sessionStore.getStats(),
     });
