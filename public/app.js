@@ -720,9 +720,8 @@ function renderHeader() {
             ${LANGUAGES.map(([code, label]) => `<option value="${code}" ${state.preferences.language === code ? 'selected' : ''}>${label}</option>`).join('')}
           </select>
           <button class="header-nav-link" data-nav="/admin">Moderation</button>
-          <span id="header-online-pill" class="online-pill" ${showOnline ? '' : 'hidden'}>
-            <span class="online-dot" aria-hidden="true"></span>
-            <span><strong id="header-online-num">${state.onlineStats.activeSessions ?? 0}</strong> online</span>
+          <span id="header-online-pill" class="online-count" ${showOnline ? '' : 'hidden'}>
+            <strong id="header-online-num">${state.onlineStats.activeSessions ?? 0}</strong> online now
           </span>
         </div>
       </div>
@@ -733,126 +732,91 @@ function renderHeader() {
 function renderFooter() {
   return `
     <footer class="site-footer">
-      <div class="footer-inner">
-        <div class="footer-links">
-          <button data-nav="/privacy">Privacy Policy</button>
-          <button data-nav="/terms">Terms &amp; Conditions</button>
-          <button data-nav="/guidelines">Community Guidelines</button>
-          <button data-nav="/safety">Safety Information</button>
-          <button data-nav="/report">Report an Issue</button>
-        </div>
-        <p class="footer-note">
-          Drift is strictly for <strong>adults aged 18 and older</strong>. Conversations are not recorded by default; limited safety records may be retained for moderation and legal obligations. Draft policies are pending qualified legal review prior to public launch.
-        </p>
+      <div class="footer-links">
+        <button data-nav="/privacy">Privacy Policy</button>
+        <button data-nav="/terms">Terms &amp; Conditions</button>
+        <button data-nav="/guidelines">Community Guidelines</button>
+        <button data-nav="/safety">Safety Information</button>
+        <button data-nav="/report">Report an Issue</button>
+      </div>
+      <div>
+        Strictly for adults aged 18+. Chats are not recorded by default; limited safety records may be kept for moderation and legal compliance. Draft policies pending legal review.
       </div>
     </footer>
   `;
 }
 
-function renderPrefSummaryPills() {
-  const p = state.preferences;
-  const pills = [
-    `<span class="badge badge-blue">${esc(languageLabel(p.language))}</span>`,
-    `<span class="badge">${esc(INTENTION_LABELS[p.intention] || 'General')}</span>`,
-  ];
-  if (p.seeking !== 'any') pills.push(`<span class="badge">With: ${esc(SEEKING_LABELS[p.seeking] || p.seeking)}</span>`);
-  if (p.interests.length > 0) pills.push(`<span class="badge badge-orange">${esc(p.interests.slice(0, 2).join(', '))}${p.interests.length > 2 ? ` +${p.interests.length - 2}` : ''}</span>`);
-  return pills.join('');
-}
-
 function renderLanding() {
   const p = state.preferences;
   return `
-    <div class="landing-shell">
+    <div class="landing-wrap">
       ${state.serverOffline ? `
         <div id="server-offline-banner" class="banner banner-rose mb-3 between" role="alert">
-          <span>We're having trouble connecting to Drift servers right now. Please try again shortly.</span>
+          <span>Unable to reach Drift servers right now. Please try again.</span>
           <button class="btn btn-sm" id="retry-health-btn">Retry</button>
         </div>
       ` : ''}
 
-      <section class="hero-card">
-        <span class="eyebrow-pill">Adults 18+ only · One-on-one anonymous chat</span>
-        <h1 class="hero-title">Meet someone new.</h1>
-        <p class="hero-subtitle">
-          Connect with strangers around the world through anonymous one-on-one conversations.
+      <div class="main-box">
+        <p class="mobile-note">You don't need an app to use Drift! Works right in your browser on phone or desktop.</p>
+
+        <p class="intro-copy">
+          <strong>Drift</strong> lets you meet someone new anywhere in the world through anonymous one-on-one chats.
+          No public profiles, no mandatory sign-up, and no default recording.
         </p>
 
-        <div class="trust-row" aria-label="Platform principles">
-          <span class="trust-item">${ICONS.userX} No public profiles</span>
-          <span class="trust-item">${ICONS.lock} No mandatory registration</span>
-          <span class="trust-item">${ICONS.eyeOff} No default recording</span>
-          <span class="trust-item">${ICONS.shield} Safety &amp; moderation controls</span>
+        <p class="intro-copy">
+          Add interests if you want to match with someone who shares them. Age verification runs before chat or video starts so both people are confirmed adults.
+        </p>
+
+        <p class="terms-micro">
+          By using Drift, you accept the <button class="link-inline" data-nav="/terms">terms</button> and <button class="link-inline" data-nav="/privacy">privacy notice</button>. Strictly <strong>18+</strong>.
+        </p>
+
+        <div class="blue-notice">
+          <p class="blue-notice-title">Adults 18+ only. Keep it clean.</p>
+          <p class="blue-notice-sub">
+            Text safety active · AI video moderation is <strong>not active</strong> · Adult category disabled
+          </p>
         </div>
-      </section>
 
-      <section class="mode-grid" aria-label="Choose a chat mode">
-        <article class="mode-card mode-card-text">
-          <div class="mode-card-head">
-            <span class="mode-icon mode-icon-blue">${ICONS.chatBubble}</span>
-            <span class="badge badge-blue">Recommended</span>
-          </div>
+        <div class="start-grid">
           <div>
-            <h2 class="mode-title">Text Chat</h2>
-            <p class="mode-desc mt-1">
-              Connect anonymously through instant real-time text messages. Switch to someone new anytime with one click.
-            </p>
+            <p class="start-heading">What do you wanna talk about?</p>
+            <input
+              id="landing-interest-input"
+              class="interest-input"
+              type="text"
+              placeholder="Add your interests (optional)"
+              value="${esc(state.interestDraft)}"
+            />
+            <div class="chips-row">
+              ${PRESET_INTERESTS.slice(0, 8).map((item) => `
+                <button type="button" class="chip ${p.interests.includes(item) ? 'selected' : ''}" data-pref-interest="${esc(item)}">${esc(item)}</button>
+              `).join('')}
+            </div>
+            <button type="button" class="pref-toggle-btn" id="toggle-prefs-btn" aria-expanded="${state.showMorePrefs ? 'true' : 'false'}">
+              ${state.showMorePrefs ? 'Hide matching preferences ▲' : 'Matching preferences ▼'}
+            </button>
           </div>
-          <div class="mode-meta">
-            <strong>Safety:</strong> Automated text safety screening is active before messages are delivered. No recording by default.
-          </div>
-          <button id="start-text-chat-btn" class="btn btn-blue btn-lg w-full" data-start-mode="text">
-            Start Text Chat
-          </button>
-        </article>
 
-        <article class="mode-card mode-card-video">
-          <div class="mode-card-head">
-            <span class="mode-icon mode-icon-orange">${ICONS.video}</span>
-            <span class="badge badge-orange">Browser Video</span>
-          </div>
           <div>
-            <h2 class="mode-title">Video Chat</h2>
-            <p class="mode-desc mt-1">
-              Talk face-to-face right in your browser with no app install. Mute your mic, turn off your camera, or leave anytime.
-            </p>
+            <p class="start-heading">Start chatting:</p>
+            <div class="start-buttons">
+              <button type="button" id="start-text-chat-btn" class="btn-blue-big" data-start-mode="text">Text</button>
+              <span class="or-word">or</span>
+              <button type="button" id="start-video-chat-btn" class="btn-blue-big" data-start-mode="video">Video</button>
+            </div>
+            <div class="sub-mode-notes">
+              <span>18+ check required</span>
+              <span>Camera optional</span>
+            </div>
           </div>
-          <div class="mode-meta">
-            <strong>Permissions &amp; notice:</strong> Camera and microphone access are requested only after verification and matching. Server-side AI video moderation is <strong>not active</strong> right now.
-          </div>
-          <button id="start-video-chat-btn" class="btn btn-orange btn-lg w-full" data-start-mode="video">
-            Start Video Chat
-          </button>
-        </article>
-      </section>
-
-      <section class="prefs-card" aria-label="Matching preferences">
-        <button class="prefs-toggle" id="toggle-prefs-btn" aria-expanded="${state.showMorePrefs ? 'true' : 'false'}">
-          <span class="prefs-toggle-left">
-            <span class="prefs-toggle-title">Matching preferences</span>
-            <span class="prefs-summary-pills">${renderPrefSummaryPills()}</span>
-          </span>
-          <span class="prefs-chevron">${state.showMorePrefs ? 'Hide ▲' : 'Customize ▼'}</span>
-        </button>
+        </div>
 
         ${state.showMorePrefs ? `
-          <div class="prefs-body">
-            <div class="prefs-section">
-              <label class="field-label" for="landing-interest-input">Interests (pick up to 6)</label>
-              <input
-                id="landing-interest-input"
-                type="text"
-                placeholder="Type an interest from the list below and press Enter"
-                value="${esc(state.interestDraft)}"
-              />
-              <div class="chips-wrap">
-                ${PRESET_INTERESTS.map((item) => `
-                  <button type="button" class="chip ${p.interests.includes(item) ? 'selected' : ''}" data-pref-interest="${esc(item)}">${esc(item)}</button>
-                `).join('')}
-              </div>
-            </div>
-
-            <div class="prefs-grid-4">
+          <div class="prefs-drawer">
+            <div class="prefs-grid">
               <div>
                 <label class="field-label" for="pref-language">Language</label>
                 <select id="pref-language">
@@ -860,24 +824,24 @@ function renderLanding() {
                 </select>
               </div>
               <div>
-                <label class="field-label" for="pref-intention">Matching intent</label>
+                <label class="field-label" for="pref-intention">Intent</label>
                 <select id="pref-intention">
-                  <option value="general" ${p.intention === 'general' ? 'selected' : ''}>General conversation</option>
+                  <option value="general" ${p.intention === 'general' ? 'selected' : ''}>General</option>
                   <option value="friendship" ${p.intention === 'friendship' ? 'selected' : ''}>Friendship</option>
                   <option value="dating" ${p.intention === 'dating' ? 'selected' : ''}>Dating</option>
                 </select>
               </div>
               <div>
-                <label class="field-label" for="pref-identity">Your identity (optional)</label>
+                <label class="field-label" for="pref-identity">Identity</label>
                 <select id="pref-identity">
                   <option value="unspecified" ${p.identity === 'unspecified' ? 'selected' : ''}>Prefer not to say</option>
                   <option value="woman" ${p.identity === 'woman' ? 'selected' : ''}>Woman</option>
                   <option value="man" ${p.identity === 'man' ? 'selected' : ''}>Man</option>
-                  <option value="non_binary" ${p.identity === 'non_binary' ? 'selected' : ''}>Non-binary / Other</option>
+                  <option value="non_binary" ${p.identity === 'non_binary' ? 'selected' : ''}>Non-binary</option>
                 </select>
               </div>
               <div>
-                <label class="field-label" for="pref-seeking">Match me with</label>
+                <label class="field-label" for="pref-seeking">Match with</label>
                 <select id="pref-seeking">
                   <option value="any" ${p.seeking === 'any' ? 'selected' : ''}>Any (mutual)</option>
                   <option value="women" ${p.seeking === 'women' ? 'selected' : ''}>Women</option>
@@ -886,34 +850,10 @@ function renderLanding() {
               </div>
             </div>
             <p class="note-xs">
-              Preferences are temporary, session-only, and strictly mutual — Drift never silently broadens your choices or infers identity from appearance or voice. Adult/explicit categories remain disabled.
+              Preferences are session-only and strictly mutual. Never inferred from face or voice.
             </p>
           </div>
         ` : ''}
-      </section>
-
-      <div class="safety-strip">
-        <span>Adults 18+ only. Keep conversations respectful and never share private info.</span>
-        <span class="safety-strip-links">
-          <button class="link-btn" data-nav="/guidelines">Community Guidelines</button>
-          <button class="link-btn" data-nav="/safety">Safety Information</button>
-          <button class="link-btn" data-nav="/report">Report an Issue</button>
-        </span>
-      </div>
-    </div>
-  `;
-}
-
-function renderPrefSummaryBox() {
-  const p = state.preferences;
-  return `
-    <div class="pref-summary-box">
-      <div class="pref-summary-label">Your preferences</div>
-      <div class="row">
-        <span class="badge badge-blue">${esc(languageLabel(p.language))}</span>
-        <span class="badge">${esc(INTENTION_LABELS[p.intention] || 'General conversation')}</span>
-        ${p.seeking !== 'any' ? `<span class="badge">With: ${esc(SEEKING_LABELS[p.seeking] || p.seeking)}</span>` : ''}
-        ${p.interests.map((item) => `<span class="badge badge-orange">${esc(item)}</span>`).join('')}
       </div>
     </div>
   `;
@@ -925,9 +865,7 @@ function renderDevSandboxPanel(verified, restricted, failed) {
   return `
     <details class="dev-sandbox">
       <summary>Developer Sandbox Controls (Testing Only — Not Real Age Verification)</summary>
-      <p class="note-xs">
-        Visible only because this server is running in non-production sandbox mode. Ordinary production deployments never render these controls.
-      </p>
+      <p class="note-xs">Hidden in production deployments.</p>
       ${state.challenge && !verified ? `
         <p class="mono note-xs">Challenge: ${esc(state.challenge.challengeId)} · Session: ${esc(s?.sessionRef)}</p>
       ` : ''}
@@ -957,7 +895,7 @@ function renderDevSandboxPanel(verified, restricted, failed) {
           Test assertion validated · Ref: <span class="mono">${esc(s?.ageAssurance?.providerReference)}</span>
         </div>
         <div class="mt-2">
-          <button class="btn btn-xs" id="open-second-tab-btn">Open 2nd tab for local match test ↗</button>
+          <button class="btn btn-xs" id="open-second-tab-btn">Open 2nd tab ↗</button>
         </div>
       `}
     </details>
@@ -966,6 +904,7 @@ function renderDevSandboxPanel(verified, restricted, failed) {
 
 function renderWaiting(modeLabel) {
   const s = state.session;
+  const p = state.preferences;
   const isVideo = modeLabel === 'Video';
   const verified = Boolean(s?.ageAssurance?.verified);
   const restricted = Boolean(s?.safety?.restricted);
@@ -974,65 +913,55 @@ function renderWaiting(modeLabel) {
   const noProviderInProd = !verified && !restricted && !failed && state.ageAssuranceMode === 'sandbox' && !state.sandboxDevToolsEnabled;
   const longWait = verified && !restricted && (s?.queue?.waitSeconds ?? 0) >= 20;
 
-  let visual = `<div class="spinner ${isVideo ? 'spinner-orange' : ''}" role="status" aria-label="Loading"></div>`;
   let title = 'Finding someone for you...';
   let subtitle = 'Looking for someone compatible. This may take a moment.';
-  let detailNotice = '';
+  let showSpinner = !restricted && !failed && !noProviderInProd;
 
   if (restricted) {
-    visual = `<div class="status-circle status-circle-err" aria-hidden="true">${ICONS.alert}</div>`;
     title = 'Conversation access paused';
-    subtitle = s?.safety?.restrictionReason || 'Your session is currently restricted for safety review across text and video.';
+    subtitle = s?.safety?.restrictionReason || 'Your session is currently restricted across text and video.';
   } else if (failed) {
-    visual = `<div class="status-circle status-circle-err" aria-hidden="true">${ICONS.alert}</div>`;
-    title = status === 'expired' ? 'Your age check expired' : "Age verification couldn't be completed";
-    subtitle = state.errorMessage || s?.ageAssurance?.lastFailureReason || 'We could not confirm 18+ eligibility. You have not been matched with anyone.';
+    title = status === 'expired' ? 'Age check expired' : "Age verification couldn't be completed";
+    subtitle = state.errorMessage || s?.ageAssurance?.lastFailureReason || 'You have not been matched with anyone.';
   } else if (noProviderInProd) {
-    visual = `<div class="status-circle status-circle-warn" aria-hidden="true">${ICONS.alert}</div>`;
     title = 'Age verification is currently unavailable';
-    subtitle = 'Live third-party 18+ verification is not yet enabled on this deployment, so matchmaking cannot begin yet. No messages or video have been enabled.';
+    subtitle = 'Live third-party 18+ verification is not yet enabled on this deployment. No messages or video have been enabled.';
   } else if (!verified) {
     subtitle = 'Completing your age verification securely.';
-    detailNotice = 'You will be matched automatically once verification succeeds. Chat and video stay locked until both people are verified.';
   } else if (longWait) {
-    detailNotice = 'No compatible verified adult is available right now. We never silently broaden your preferences — you can keep waiting or return home to adjust them.';
+    subtitle = 'No compatible verified adult is available right now. Keep waiting or go back to adjust preferences.';
   }
 
   return `
     <div class="narrow-wrap">
       ${isVideo ? `
         <div class="banner banner-amber">
-          <strong>Video notice:</strong> Camera and microphone permissions are requested only when you choose to turn them on. Server-side AI video moderation is <strong>not active</strong> right now. No default recording.
+          AI video moderation is <strong>not active</strong> right now. Camera &amp; mic are optional and not recorded by default.
         </div>
       ` : ''}
 
-      <div class="card waiting-card">
-        <span class="badge ${isVideo ? 'badge-orange' : 'badge-blue'}">${isVideo ? 'Video Chat' : 'Text Chat'}</span>
-
-        <div class="mt-4">${visual}</div>
+      <div class="main-box waiting-card">
+        <span class="badge badge-blue">${isVideo ? 'Video' : 'Text'}</span>
+        ${showSpinner ? `<div class="spinner mt-3" role="status" aria-label="Loading"></div>` : ''}
         <h1 class="waiting-title">${title}</h1>
         <p class="waiting-sub">${esc(subtitle)}</p>
 
-        ${detailNotice ? `<div class="banner banner-blue mt-4 text-left">${esc(detailNotice)}</div>` : ''}
-
-        ${state.errorMessage && !failed ? `
-          <div class="banner banner-rose mt-4 text-left" role="alert">${esc(state.errorMessage)}</div>
-        ` : ''}
+        ${state.errorMessage && !failed ? `<div class="banner banner-rose mt-4 text-left" role="alert">${esc(state.errorMessage)}</div>` : ''}
 
         ${verified && !restricted && typeof state.waitEstimateSeconds === 'number' && state.waitEstimateSeconds > 0 ? `
-          <p class="wait-eta">Estimated wait: ~${state.waitEstimateSeconds}s</p>
+          <p class="text-sm text-blue mt-3">Estimated wait: ~${state.waitEstimateSeconds}s</p>
         ` : ''}
 
-        ${renderPrefSummaryBox()}
+        <div class="row justify-center mt-4">
+          <span class="badge">${esc(languageLabel(p.language))}</span>
+          <span class="badge">${esc(INTENTION_LABELS[p.intention] || 'General')}</span>
+          ${p.interests.slice(0, 3).map((item) => `<span class="badge badge-blue">${esc(item)}</span>`).join('')}
+        </div>
 
         <div class="row justify-center mt-5">
-          ${failed && !restricted ? `
-            <button class="btn btn-blue" id="retry-age-btn" ${state.busy ? 'disabled' : ''}>Try again</button>
-          ` : ''}
-          ${verified && !restricted && !s?.queue?.stage ? `
-            <button class="btn btn-blue" id="rejoin-queue-btn">Resume matching</button>
-          ` : ''}
-          <button class="btn" id="leave-queue-btn">${noProviderInProd || restricted || failed ? 'Return home' : 'Cancel / Leave'}</button>
+          ${failed && !restricted ? `<button class="btn btn-blue btn-sm" id="retry-age-btn" ${state.busy ? 'disabled' : ''}>Try again</button>` : ''}
+          ${verified && !restricted && !s?.queue?.stage ? `<button class="btn btn-blue btn-sm" id="rejoin-queue-btn">Resume</button>` : ''}
+          <button class="btn btn-sm" id="leave-queue-btn">${noProviderInProd || restricted || failed ? 'Return home' : 'Cancel / Leave'}</button>
         </div>
       </div>
 
@@ -1042,40 +971,27 @@ function renderWaiting(modeLabel) {
 }
 
 function renderConnectionStatus() {
-  if (state.findingNext) {
-    return `<span class="conn-status"><span class="conn-dot connecting"></span>Finding next stranger</span>`;
-  }
-  if (state.partnerEnded || !state.session?.match) {
-    return `<span class="conn-status"><span class="conn-dot disconnected"></span>Disconnected</span>`;
-  }
-  if (state.wsStatus === 'connected') {
-    return `<span class="conn-status"><span class="conn-dot connected"></span>Connected</span>`;
-  }
-  if (state.wsStatus === 'connecting') {
-    return `<span class="conn-status"><span class="conn-dot connecting"></span>Connecting</span>`;
-  }
-  return `<span class="conn-status"><span class="conn-dot disconnected"></span>Disconnected</span>`;
+  if (state.findingNext) return `<span class="conn-dot connecting"></span>Finding next stranger`;
+  if (state.partnerEnded || !state.session?.match) return `<span class="conn-dot disconnected"></span>Disconnected`;
+  if (state.wsStatus === 'connected') return `<span class="conn-dot connected"></span>Connected`;
+  if (state.wsStatus === 'connecting') return `<span class="conn-dot connecting"></span>Connecting`;
+  return `<span class="conn-dot disconnected"></span>Disconnected`;
 }
 
 function renderChatRoom(isVideo) {
   if (!state.sessionId || !state.session) {
     return `
       <div class="narrow-wrap">
-        <div class="card waiting-card">
-          <span class="badge ${isVideo ? 'badge-orange' : 'badge-blue'}">${isVideo ? 'Video Chat' : 'Text Chat'}</span>
-          <h1 class="waiting-title">${state.busy ? 'Starting your session...' : `Start anonymous ${isVideo ? 'video' : 'text'} chat`}</h1>
+        <div class="main-box waiting-card">
+          <h1 class="waiting-title">${state.busy ? 'Starting...' : `Start ${isVideo ? 'video' : 'text'} chat`}</h1>
           ${state.busy
-            ? `<div class="spinner mt-4" role="status" aria-label="Starting session"></div><p class="waiting-sub">Preparing your anonymous waiting room.</p>`
+            ? `<div class="spinner mt-3" role="status" aria-label="Starting"></div>`
             : `
-              <p class="waiting-sub">
-                Review our 18+ confirmation and safety terms before entering matchmaking.
-              </p>
+              <p class="waiting-sub">Confirm you're 18+ and accept our terms before joining.</p>
               ${state.errorMessage ? `<div class="banner banner-rose mt-4 text-left" role="alert">${esc(state.errorMessage)}</div>` : ''}
               <div class="row justify-center mt-5">
-                <button class="btn" data-nav="/">Back</button>
-                <button class="btn ${isVideo ? 'btn-orange' : 'btn-blue'}" data-start-mode="${isVideo ? 'video' : 'text'}">
-                  ${isVideo ? 'Start Video Chat' : 'Start Text Chat'}
-                </button>
+                <button class="btn btn-sm" data-nav="/">Back</button>
+                <button class="btn btn-blue btn-sm" data-start-mode="${isVideo ? 'video' : 'text'}">${isVideo ? 'Start Video' : 'Start Text'}</button>
               </div>
             `}
         </div>
@@ -1093,65 +1009,54 @@ function renderChatRoom(isVideo) {
 
   return `
     <div class="chat-workspace ${isVideo ? '' : 'text-only'}">
-      <div class="chat-layout ${isVideo ? '' : 'single-col'}">
+      ${isVideo ? `
+        <div class="banner banner-amber banner-compact between">
+          <span>AI video moderation is <strong>not active</strong> · No default recording</span>
+          <span class="mono">${rtcConnected ? 'live' : esc(state.rtcState)}</span>
+        </div>
+      ` : ''}
+
+      <div class="split-area ${isVideo ? '' : 'single-col'}">
         ${isVideo ? `
-          <section class="video-stage" aria-label="Video conversation">
-            <video id="remote-video" class="remote-video-el" autoplay playsinline></video>
-            ${!rtcConnected ? `
-              <div class="remote-placeholder">
-                <div class="spinner spinner-orange" aria-hidden="true"></div>
-                <strong>${state.rtcState === 'failed' ? 'Video connection interrupted' : 'Connecting video...'}</strong>
-                <span class="text-sm">Your partner's video appears here once connected.</span>
-              </div>
-            ` : ''}
-
-            <div class="video-top-overlay">
-              <span class="video-pill">Stranger · ${rtcConnected ? 'Live' : 'Connecting'}</span>
-              <span class="video-pill">No default recording · AI scan inactive</span>
-            </div>
-
-            <div class="local-pip">
-              <video id="local-video" class="local-video-el" autoplay muted playsinline></video>
-              ${!state.mediaReady ? `
-                <div class="pip-empty">
-                  <span>Camera &amp; mic off</span>
-                  <button class="btn btn-blue btn-xs" id="enable-media-btn">Enable</button>
+          <div class="video-stack">
+            <div class="video-tile">
+              <video id="remote-video" autoplay playsinline></video>
+              ${!rtcConnected ? `
+                <div class="video-empty">
+                  <span>${state.rtcState === 'failed' ? 'Video connection interrupted' : 'Connecting video...'}</span>
                 </div>
               ` : ''}
+              <span class="video-label">Stranger</span>
             </div>
-
-            <div class="video-controls-bar" role="toolbar" aria-label="Video controls">
-              <button class="vctrl-btn ${!state.micEnabled && state.mediaReady ? 'off' : ''}" id="toggle-mic-btn" ${!state.mediaReady ? 'disabled' : ''}>
-                ${state.micEnabled || !state.mediaReady ? ICONS.mic : ICONS.micOff}
-                <span>${state.micEnabled || !state.mediaReady ? 'Mic' : 'Muted'}</span>
-              </button>
-              <button class="vctrl-btn ${!state.camEnabled && state.mediaReady ? 'off' : ''}" id="toggle-cam-btn" ${!state.mediaReady ? 'disabled' : ''}>
-                ${state.camEnabled || !state.mediaReady ? ICONS.cam : ICONS.camOff}
-                <span>${state.camEnabled || !state.mediaReady ? 'Camera' : 'Cam Off'}</span>
-              </button>
-              <button class="vctrl-btn primary" id="video-next-btn">Next Stranger</button>
-              <button class="vctrl-btn danger" id="video-end-btn">End Chat</button>
-              <button class="vctrl-btn" id="open-report-btn">${ICONS.flag}<span>Report</span></button>
+            <div class="video-tile">
+              <video id="local-video" class="local-video-el" autoplay muted playsinline></video>
+              ${!state.mediaReady ? `
+                <div class="video-empty">
+                  <span>Camera &amp; mic off</span>
+                  <button class="btn btn-blue btn-xs" id="enable-media-btn">Enable camera &amp; mic</button>
+                </div>
+              ` : `
+                <div class="video-mini-bar">
+                  <button class="video-mini-btn ${!state.camEnabled ? 'off' : ''}" id="toggle-cam-btn">${state.camEnabled ? 'Cam On' : 'Cam Off'}</button>
+                  <button class="video-mini-btn ${!state.micEnabled ? 'off' : ''}" id="toggle-mic-btn">${state.micEnabled ? 'Mic On' : 'Muted'}</button>
+                </div>
+              `}
+              <span class="video-label">You</span>
             </div>
-          </section>
+          </div>
         ` : ''}
 
-        <section class="chat-panel" aria-label="Conversation">
-          <div class="chat-header">
-            <div class="partner-meta">
-              <span class="partner-avatar" aria-hidden="true">S</span>
-              <div>
-                <div class="partner-title">
-                  Stranger
-                  ${shared.length ? `<span class="badge badge-orange ml-2">Likes ${esc(shared.slice(0, 2).join(', '))}</span>` : ''}
-                </div>
-                ${renderConnectionStatus()}
-              </div>
-            </div>
+        <div class="transcript-panel">
+          <div class="transcript-head">
+            <span>
+              <strong>Stranger</strong>
+              ${shared.length ? ` · both like ${esc(shared.slice(0, 2).join(', '))}` : ''}
+              · ${renderConnectionStatus()}
+            </span>
             <div class="row gap-6">
-              <button class="btn btn-xs" id="chat-block-btn" title="Block this stranger and find someone new">Block</button>
-              ${!isVideo ? `<button class="btn btn-danger-soft btn-xs" id="open-report-btn">${ICONS.flag}<span>Report</span></button>` : ''}
-              <button class="btn btn-ghost btn-xs" id="chat-leave-btn">Home</button>
+              <button class="btn btn-xs" id="chat-block-btn" title="Block and skip">Block</button>
+              <button class="btn btn-danger-soft btn-xs" id="open-report-btn">Report</button>
+              <button class="btn btn-xs" id="chat-leave-btn">Home</button>
             </div>
           </div>
 
@@ -1164,104 +1069,72 @@ function renderChatRoom(isVideo) {
 
           ${state.wsStatus === 'disconnected' && !state.partnerEnded ? `
             <div class="banner banner-amber banner-flush between" role="alert">
-              <span>Connection lost. Reconnect to keep chatting.</span>
+              <span>Connection lost.</span>
               <button class="btn btn-xs" id="reconnect-ws-btn">Reconnect</button>
             </div>
           ` : ''}
 
           ${state.safetyBanner ? `
-            <div class="banner ${state.safetyBanner.level === 'critical' || state.safetyBanner.level === 'high' ? 'banner-rose' : state.safetyBanner.level === 'medium' ? 'banner-amber' : 'banner-blue'} banner-flush between" role="status">
+            <div class="banner ${state.safetyBanner.level === 'critical' || state.safetyBanner.level === 'high' ? 'banner-rose' : state.safetyBanner.level === 'medium' ? 'banner-amber' : 'banner-blue'} between banner-flush" role="status">
               <span>${esc(state.safetyBanner.text)}</span>
-              <button class="link-btn text-sm" id="dismiss-banner-btn">Dismiss</button>
+              <button class="link-inline text-sm" id="dismiss-banner-btn">Dismiss</button>
             </div>
           ` : ''}
 
-          <div class="messages-list" id="transcript-log" aria-live="polite">
-            <div class="sys-notice">
-              You're now connected with a stranger. Be kind, stay safe, and don't share personal info. (Not recorded by default.)
-            </div>
-
+          <div class="transcript-log" id="transcript-log" aria-live="polite">
+            <div class="sys-line">You're talking to a random adult stranger. Say hi! (Not recorded by default.)</div>
             ${state.messages.map((m) => `
-              <div class="bubble-row ${m.from === 'self' ? 'self' : 'partner'}">
-                <div class="bubble">${esc(m.text)}</div>
-                <span class="bubble-time">
-                  ${m.from === 'self' ? 'You' : 'Stranger'} · ${new Date(m.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                </span>
-              </div>
+              <p class="log-line">
+                <span class="${m.from === 'self' ? 'log-prefix-you' : 'log-prefix-stranger'}">${m.from === 'self' ? 'You' : 'Stranger'}:</span>
+                ${esc(m.text)}
+                <span class="log-time">${new Date(m.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+              </p>
             `).join('')}
-
-            ${state.partnerTyping ? `
-              <div class="typing-bubble" aria-label="Stranger is typing">
-                <span class="typing-dots" aria-hidden="true"><span></span><span></span><span></span></span>
-                <span>typing</span>
-              </div>
-            ` : ''}
-
-            ${state.partnerEnded ? `
-              <div class="sys-notice">
-                Conversation ended. Ready to meet someone new?
-              </div>
-            ` : ''}
+            ${state.partnerTyping ? `<div class="sys-line">Stranger is typing...</div>` : ''}
+            ${state.partnerEnded ? `<div class="sys-line">Stranger has disconnected. Click "New? (Click)" to meet someone else.</div>` : ''}
           </div>
-
-          <form class="chat-composer" id="chat-send-form">
-            <label class="sr-only" for="chat-message-input">Message</label>
-            <input
-              id="chat-message-input"
-              class="chat-composer-input"
-              type="text"
-              maxlength="1200"
-              autocomplete="off"
-              placeholder="${state.session.safety?.paused ? 'Messaging paused for safety review...' : state.partnerEnded ? 'Conversation ended' : 'Type a message...'}"
-              value="${esc(state.chatInput)}"
-              ${!canSend ? 'disabled' : ''}
-            />
-            <button type="submit" class="btn btn-blue" ${!canSend ? 'disabled' : ''} aria-label="Send message">
-              ${ICONS.send}
-              <span>Send</span>
-            </button>
-          </form>
-        </section>
+        </div>
       </div>
 
-      ${!isVideo ? `
-        <div class="chat-footer-bar">
-          <div class="composer-actions">
-            <button type="button" id="chat-next-btn" class="btn btn-blue">Next Stranger</button>
-            <button type="button" id="chat-disconnect-btn" class="btn ${state.confirmStop ? 'btn-danger' : 'btn-danger-soft'}">
-              ${state.confirmStop ? 'Confirm Disconnect' : 'Disconnect'}
-            </button>
-          </div>
-          <span class="text-xs text-muted">
-            Press Enter to send · Text safety checks active
-          </span>
-        </div>
-      ` : ''}
+      <form class="chat-bottom-bar" id="chat-send-form">
+        <button
+          type="button"
+          id="chat-disconnect-btn"
+          class="btn-disconnect ${state.confirmStop || state.partnerEnded ? 'next-state' : ''}"
+        >
+          ${state.partnerEnded ? 'New Stranger' : state.confirmStop ? 'New? (Click)' : 'Disconnect'}
+        </button>
+        <label class="sr-only" for="chat-message-input">Message</label>
+        <input
+          id="chat-message-input"
+          class="chat-input-box"
+          type="text"
+          maxlength="1200"
+          autocomplete="off"
+          placeholder="${state.session.safety?.paused ? 'Messaging paused...' : state.partnerEnded ? 'Disconnected' : 'Type a message...'}"
+          value="${esc(state.chatInput)}"
+          ${!canSend ? 'disabled' : ''}
+        />
+        <button type="submit" class="btn-send" ${!canSend ? 'disabled' : ''}>Send</button>
+      </form>
     </div>
   `;
 }
 
 function renderAdmin() {
   if (!state.adminAuthReady) {
-    return `
-      <div class="narrow-wrap">
-        <div class="card waiting-card">
-          <div class="spinner" aria-hidden="true"></div>
-          <p class="waiting-sub">Checking authentication…</p>
-        </div>
-      </div>
-    `;
+    return `<div class="narrow-wrap"><div class="main-box text-center text-muted">Checking authentication...</div></div>`;
   }
   if (!state.adminUser) {
     return `
       <div class="narrow-wrap narrow-auth">
-        <div class="card text-center">
+        <div class="main-box text-center">
           <h1 class="heading-24-mb">Moderation Console</h1>
           <p class="auth-copy">
-            Protected access for authorized administrators and moderators. Verified Google Sign-In required.
+            Protected access for authorized moderators. Verified Google Sign-In required.
             No unrestricted access to private video feeds.
           </p>
-          <button id="admin-signin-btn" class="btn btn-blue btn-lg w-full mt-3">
+          <button id="admin-signin-btn" class="btn btn-blue w-full btn-tall mt-3">
             Sign in with Google
           </button>
           ${state.adminShowOpenLink ? `
@@ -1281,7 +1154,7 @@ function renderAdmin() {
 
   return `
     <div class="admin-wrap">
-      <div class="card">
+      <div class="main-box">
         <div class="between">
           <div>
             <h1 class="heading-24">Safety &amp; Moderation</h1>
@@ -1423,47 +1296,34 @@ function renderAdmin() {
 function renderLegal(type) {
   let title = 'Privacy Policy';
   let body = `
-    <p><strong>1. Minimal data:</strong> No account, email, phone number, or public username is required. Sessions are temporary and expire automatically.</p>
-    <p><strong>2. Age assurance:</strong> Drift does not store raw identity documents, face images, or biometric templates. Only minimized eligibility metadata is retained. Live third-party verification must be configured and legally reviewed before public launch.</p>
+    <p><strong>1. Minimal data:</strong> No account, email, phone number, or public username is required. Sessions are temporary with automatic expiry.</p>
+    <p><strong>2. Age assurance:</strong> Drift does not store raw identity documents, face images, or biometric templates. Only minimized eligibility metadata is retained.</p>
     <p><strong>3. No default recording:</strong> Text and video conversations are not recorded by default. Messages clear when a conversation ends.</p>
-    <p><strong>4. Anonymity limitations:</strong> Enforceable adult-only restrictions and cross-session blocking require limited pseudonymous safety records. Complete untraceability is not guaranteed.</p>
+    <p><strong>4. Anonymity limitations:</strong> Enforceable restrictions and cross-session blocking require limited pseudonymous safety records. Complete untraceability is not guaranteed.</p>
     <p><strong>5. India compliance baseline:</strong> Draft structured for qualified legal review against IT Act 2000, IT Rules 2021, DPDP Act 2023, DPDP Rules 2025, and POCSO Act 2012.</p>
   `;
   if (type === 'terms') {
     title = 'Terms & Conditions';
     body = `
-      <p><strong>Adults 18+ only:</strong> Checking the age confirmation box is a declaration only, not proof of age. Matching remains blocked until server-side age assurance succeeds.</p>
-      <p><strong>Prohibited conduct:</strong> Minor participation, grooming, exploitation, threats, coercion, harassment, hate speech, scams, and verification bypass attempts are strictly prohibited.</p>
-      <p><strong>Mutual matchmaking:</strong> Drift never silently broadens your preferences and cannot guarantee a match when no compatible verified adult is waiting.</p>
+      <p><strong>Adults 18+ only:</strong> Checking the age box is a declaration only, not proof of age. Matching remains blocked until server-side age assurance succeeds.</p>
+      <p><strong>Prohibited conduct:</strong> Minor participation, grooming, exploitation, threats, coercion, harassment, hate speech, scams, and bypass attempts are prohibited.</p>
+      <p><strong>Mutual matchmaking:</strong> Drift never silently broadens preferences and cannot guarantee a match when no compatible verified adult is waiting.</p>
     `;
   } else if (type === 'guidelines') {
     title = 'Community Guidelines';
-    body = `
-      <ul>
-        <li>Treat everyone respectfully and honor boundaries when someone disconnects.</li>
-        <li>Zero tolerance for minors, grooming, sexual exploitation, or abusive behavior.</li>
-        <li>Never share phone numbers, home addresses, OTPs, passwords, or payment details.</li>
-        <li>Report unsafe behavior immediately using the Report button.</li>
-      </ul>
-    `;
+    body = `<ul><li>Respect consent and disconnect boundaries.</li><li>Zero tolerance for minors, grooming, or exploitation.</li><li>Do not share phone numbers, OTPs, addresses, or payment info.</li><li>Report unsafe behavior immediately.</li></ul>`;
   } else if (type === 'safety') {
     title = 'Safety Information';
     body = `
-      <p><strong>Verified-only matching:</strong> Unverified visitors cannot exchange text or video until server-side age verification succeeds.</p>
-      <p><strong>Cross-mode protections:</strong> Safety restrictions apply across both text and video immediately.</p>
-      <p><strong>Text safety screening:</strong> Automated baseline screening runs before text messages are relayed and may pause or restrict high-risk conversations.</p>
-      <p><strong>Video moderation notice:</strong> Server-side AI video moderation is <strong>not active</strong> on this deployment. Do not rely on automated video screening.</p>
+      <p><strong>Verified-only matching:</strong> Unverified visitors cannot exchange text or video until server-side verification succeeds.</p>
+      <p><strong>Cross-mode restrictions:</strong> Safety suspensions apply across both text and video immediately.</p>
+      <p><strong>Text safety:</strong> Messages are screened before relay; critical minor-safety signals disconnect and restrict the session.</p>
+      <p><strong>Video disclosure:</strong> Server-side AI video moderation is <strong>not active</strong> on this deployment.</p>
     `;
   } else if (type === 'report') {
     title = 'Report an Issue';
     body = state.pubReportDone
-      ? `
-        <div class="banner banner-green">
-          <strong>Report submitted.</strong> Reference: <span class="mono">${esc(state.pubReportDone.reportId)}</span><br/>
-          ${esc(state.pubReportDone.message)}
-        </div>
-        <button class="btn mt-4" id="pub-report-reset-btn">Submit another report</button>
-      `
+      ? `<div class="banner banner-green"><strong>Report logged.</strong> Ref: <span class="mono">${esc(state.pubReportDone.reportId)}</span><br/>${esc(state.pubReportDone.message)}</div><button class="btn btn-sm mt-3" id="pub-report-reset-btn">Submit another report</button>`
       : `
         <form id="public-report-form" class="stack">
           <div>
@@ -1477,27 +1337,21 @@ function renderLegal(type) {
           </div>
           <div>
             <label class="field-label" for="pub-desc">Description</label>
-            <textarea id="pub-desc" rows="4" maxlength="1000" required placeholder="Describe the issue or share a reference ID..."></textarea>
+            <textarea id="pub-desc" rows="4" maxlength="1000" required placeholder="Describe the issue or reference ID..."></textarea>
           </div>
           <div>
             <label class="field-label" for="pub-email">Contact email (optional)</label>
             <input id="pub-email" type="email" placeholder="you@example.com" />
           </div>
           ${state.pubReportError ? `<div class="banner banner-rose" role="alert">${esc(state.pubReportError)}</div>` : ''}
-          <div>
-            <button class="btn btn-blue" type="submit" ${state.pubReportSubmitting ? 'disabled' : ''}>
-              ${state.pubReportSubmitting ? 'Submitting…' : 'Submit report'}
-            </button>
-          </div>
+          <div><button class="btn btn-blue btn-sm" type="submit" ${state.pubReportSubmitting ? 'disabled' : ''}>${state.pubReportSubmitting ? 'Submitting…' : 'Submit report'}</button></div>
         </form>
       `;
   }
   return `
     <div class="narrow-wrap">
-      <div class="banner banner-amber">
-        <strong>Draft policy — legal review required:</strong> Not legal advice or compliance certification.
-      </div>
-      <div class="card">
+      <div class="banner banner-amber"><strong>Draft policy — legal review required:</strong> Not legal advice or certification.</div>
+      <div class="main-box">
         <div class="between mb-3">
           <h1 class="heading-26">${title}</h1>
           <button class="btn btn-sm" data-nav="/">Back</button>
@@ -1512,49 +1366,34 @@ function renderConsentModal() {
   if (!state.consentModalMode) return '';
   const c = state.consentChecks;
   const ready = c.adult && c.terms && c.privacy;
-  const isVideo = state.consentModalMode === 'video';
+  const modeText = state.consentModalMode === 'video' ? 'video' : 'text';
   return `
     <div class="modal-backdrop" id="consent-backdrop">
       <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="consent-title">
         <div class="modal-head">
-          <div>
-            <span class="badge ${isVideo ? 'badge-orange' : 'badge-blue'}">${isVideo ? 'Video Chat' : 'Text Chat'}</span>
-            <h2 id="consent-title" class="heading-20 mt-2">Before you start</h2>
-          </div>
-          <button class="btn btn-ghost btn-xs" id="consent-close-x" aria-label="Close dialog">${ICONS.close}</button>
+          <h2 id="consent-title" class="heading-20">Confirm before starting (${modeText})</h2>
+          <button class="btn btn-ghost btn-xs" id="consent-close-x" aria-label="Close">${ICONS.close}</button>
         </div>
-        <p class="auth-copy">
-          Please review and confirm each item below before entering our waiting room.
-        </p>
-
-        <div class="consent-list">
-          <label class="check-card ${c.adult ? 'checked' : ''}">
+        <div class="banner banner-soft stack mt-2">
+          <label class="check-row">
             <input id="chk-adult" type="checkbox" ${c.adult ? 'checked' : ''} />
             <span>
-              <strong>I confirm that I am 18 years or older.</strong>
-              <span class="check-sub">This declaration is not proof of age. Age verification is checked separately on our server.</span>
+              I confirm that I am <strong>18 years or older</strong>.
+              <span class="check-sub">This declaration is not proof of age; verification runs separately on the server.</span>
             </span>
           </label>
-          <label class="check-card ${c.terms ? 'checked' : ''}">
+          <label class="check-row">
             <input id="chk-terms" type="checkbox" ${c.terms ? 'checked' : ''} />
-            <span>
-              I agree to the <button type="button" class="link-btn" data-nav-close-consent="/terms">Terms and Conditions</button> and <button type="button" class="link-btn" data-nav-close-consent="/guidelines">Community Guidelines</button>.
-            </span>
+            <span>I agree to the <button type="button" class="link-inline" data-nav-close-consent="/terms">Terms</button> and <button type="button" class="link-inline" data-nav-close-consent="/guidelines">Community Guidelines</button>.</span>
           </label>
-          <label class="check-card ${c.privacy ? 'checked' : ''}">
+          <label class="check-row">
             <input id="chk-privacy" type="checkbox" ${c.privacy ? 'checked' : ''} />
-            <span>
-              I understand the <button type="button" class="link-btn" data-nav-close-consent="/privacy">privacy policy</button> and <button type="button" class="link-btn" data-nav-close-consent="/safety">safety information</button>.
-              <span class="check-sub">No default recording. Limited safety records may be kept for moderation and legal compliance.</span>
-            </span>
+            <span>I understand the <button type="button" class="link-inline" data-nav-close-consent="/privacy">privacy policy</button> and <button type="button" class="link-inline" data-nav-close-consent="/safety">safety info</button> (no default recording).</span>
           </label>
         </div>
-
         <div class="row justify-end mt-4">
-          <button type="button" class="btn" id="consent-cancel-btn">Cancel</button>
-          <button type="button" class="btn ${isVideo ? 'btn-orange' : 'btn-blue'}" id="consent-confirm-btn" ${ready ? '' : 'disabled'}>
-            Continue
-          </button>
+          <button type="button" class="btn btn-sm" id="consent-cancel-btn">Cancel</button>
+          <button type="button" class="btn btn-blue btn-sm" id="consent-confirm-btn" ${ready ? '' : 'disabled'}>Continue</button>
         </div>
       </div>
     </div>
@@ -1567,46 +1406,37 @@ function renderReportModal() {
     <div class="modal-backdrop" id="report-backdrop">
       <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="report-title">
         <div class="modal-head">
-          <div>
-            <h2 id="report-title" class="heading-20">Report this user</h2>
-            <p class="text-sm text-muted mt-1 m-0">Drift sends minimal report metadata only — conversations are not recorded by default.</p>
-          </div>
-          <button class="btn btn-ghost btn-xs" id="close-report-x" aria-label="Close report dialog">${ICONS.close}</button>
+          <h2 id="report-title" class="heading-20">Report user</h2>
+          <button class="btn btn-ghost btn-xs" id="close-report-x" aria-label="Close">${ICONS.close}</button>
         </div>
-
+        <p class="auth-copy">Minimal metadata only — full conversation is not recorded.</p>
         ${state.reportResult ? `
-          <div class="banner banner-green mt-3" role="status">
-            <strong>Report received. Thank you for helping keep Drift safe.</strong><br/>
+          <div class="banner banner-green" role="status">
+            <strong>Report recorded.</strong><br/>
             <span class="mono text-xs">Ref: ${esc(state.reportResult.reportId)} · Case: ${esc(state.reportResult.caseId)}</span>
           </div>
-          <div class="row justify-end mt-4">
-            <button type="button" class="btn btn-blue" id="close-report-btn">Done</button>
-          </div>
+          <button type="button" class="btn btn-blue w-full mt-4" id="close-report-btn">Done</button>
         ` : `
-          <form id="report-submit-form" class="stack mt-3">
+          <form id="report-submit-form" class="stack">
             <div>
-              <span class="field-label">Select a reason</span>
-              <div class="report-cats">
-                ${REPORT_CATEGORIES.map(([id, label]) => `
-                  <button type="button" class="report-cat-btn ${state.reportCategory === id ? 'selected' : ''}" data-rpt-cat="${id}">${label}</button>
-                `).join('')}
-              </div>
+              <label class="field-label" for="rpt-cat">Reason</label>
+              <select id="rpt-cat">
+                ${REPORT_CATEGORIES.map(([id, label]) => `<option value="${id}" ${state.reportCategory === id ? 'selected' : ''}>${label}</option>`).join('')}
+              </select>
             </div>
             <div>
-              <label class="field-label" for="rpt-desc">Additional details (optional)</label>
-              <textarea id="rpt-desc" rows="3" maxlength="1000" placeholder="Share anything relevant for our safety team...">${esc(state.reportDesc)}</textarea>
+              <label class="field-label" for="rpt-desc">Details (optional)</label>
+              <textarea id="rpt-desc" rows="3" maxlength="1000">${esc(state.reportDesc)}</textarea>
               <div class="char-count" id="rpt-char-count">${state.reportDesc.length}/1000</div>
             </div>
-            <label class="check-card ${state.reportEndConv ? 'checked' : ''}">
+            <label class="check-row">
               <input id="rpt-end" type="checkbox" ${state.reportEndConv ? 'checked' : ''} />
-              <span>End this conversation and avoid matching with this user again.</span>
+              <span>End conversation &amp; avoid matching again</span>
             </label>
             ${state.reportError ? `<div class="banner banner-rose" role="alert">${esc(state.reportError)}</div>` : ''}
-            <div class="row justify-end mt-2">
-              <button type="button" class="btn" id="close-report-btn" ${state.reportSubmitting ? 'disabled' : ''}>Cancel</button>
-              <button type="submit" class="btn btn-danger" ${state.reportSubmitting ? 'disabled' : ''}>
-                ${state.reportSubmitting ? 'Submitting…' : 'Submit report'}
-              </button>
+            <div class="row justify-end">
+              <button type="button" class="btn btn-sm" id="close-report-btn" ${state.reportSubmitting ? 'disabled' : ''}>Cancel</button>
+              <button type="submit" class="btn btn-danger btn-sm" ${state.reportSubmitting ? 'disabled' : ''}>${state.reportSubmitting ? 'Submitting…' : 'Submit report'}</button>
             </div>
           </form>
         `}
@@ -1823,13 +1653,13 @@ function attachEvents() {
   if (videoEndBtn) videoEndBtn.onclick = leaveSessionAndGoHome;
 
   const discBtn = document.getElementById('chat-disconnect-btn');
-  if (discBtn) discBtn.onclick = async () => {
-    if (!state.confirmStop) {
-      state.confirmStop = true;
-      render();
+  if (discBtn) discBtn.onclick = () => {
+    if (state.partnerEnded || state.confirmStop) {
+      findNextStranger();
       return;
     }
-    await leaveSessionAndGoHome();
+    state.confirmStop = true;
+    render();
   };
   const blockBtn = document.getElementById('chat-block-btn');
   if (blockBtn) blockBtn.onclick = () => findNextStranger({ blockPair: true });
@@ -1873,9 +1703,8 @@ function attachEvents() {
   if (closeRpt) closeRpt.onclick = () => { state.reportOpen = false; render(); };
   const closeRptX = document.getElementById('close-report-x');
   if (closeRptX) closeRptX.onclick = () => { state.reportOpen = false; render(); };
-  document.querySelectorAll('[data-rpt-cat]').forEach((el) => {
-    el.onclick = () => { state.reportCategory = el.getAttribute('data-rpt-cat'); render(); };
-  });
+  const rptCat = document.getElementById('rpt-cat');
+  if (rptCat) rptCat.onchange = () => { state.reportCategory = rptCat.value; };
   const rptDesc = document.getElementById('rpt-desc');
   if (rptDesc) rptDesc.oninput = () => {
     state.reportDesc = rptDesc.value;
