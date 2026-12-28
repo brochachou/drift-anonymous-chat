@@ -659,7 +659,7 @@ function renderLanding() {
                 </select>
               </div>
             </div>
-            <p style="font-size:11px;color:#666;margin:8px 0 0">
+            <p class="note-xs">
               Preferences are session-only and strictly mutual. Drift never infers identity from face or voice, and adult/explicit matching categories remain disabled.
             </p>
           </div>
@@ -686,19 +686,19 @@ function renderWaiting(modeLabel) {
       ` : ''}
 
       <div class="main-box">
-        <div class="between" style="align-items:flex-start">
+        <div class="between align-start">
           <div>
             <span class="badge ${restricted ? 'badge-red' : verified ? 'badge-green' : 'badge-blue'}">
               ${restricted ? 'Restricted' : verified ? 'Queue B — Verified' : 'Queue A — Waiting'}
             </span>
-            <h1 style="font-size:24px;margin:8px 0 4px">
+            <h1 class="heading-24-sub">
               ${restricted
                 ? 'This session is suspended'
                 : verified
                   ? 'Looking for a compatible verified adult...'
                   : 'Finding someone compatible. Completing a quick age check while you wait.'}
             </h1>
-            <p style="font-size:12.5px;color:#555;margin:0">
+            <p class="text-md text-sub m-0">
               ${restricted
                 ? esc(s?.safety?.restrictionReason || 'Restricted across both text and video modes.')
                 : verified
@@ -718,13 +718,13 @@ function renderWaiting(modeLabel) {
 
         <div class="metrics-strip">
           <div><div class="metric-lbl">Queue A</div><div class="metric-num">${state.onlineStats.queueACount ?? 0}</div></div>
-          <div><div class="metric-lbl">Queue B</div><div class="metric-num" style="color:var(--blue)">${state.onlineStats.queueBCount ?? 0}</div></div>
+          <div><div class="metric-lbl">Queue B</div><div class="metric-num text-blue">${state.onlineStats.queueBCount ?? 0}</div></div>
           <div><div class="metric-lbl">Wait</div><div class="metric-num">${s?.queue?.waitSeconds ?? 0}s</div></div>
           <div><div class="metric-lbl">Est. wait</div><div class="metric-num">${verified && state.waitEstimateSeconds ? `~${state.waitEstimateSeconds}s` : '—'}</div></div>
         </div>
 
         ${verified && !restricted ? `
-          <div class="banner banner-blue between" style="margin-top:14px">
+          <div class="banner banner-blue between mt-5">
             <span>Testing solo? Open a second fresh tab with matching preferences to chat live.</span>
             <div class="row">
               ${!inQueueB ? `<button class="btn btn-blue btn-sm" id="rejoin-queue-btn">Re-enter Queue B</button>` : ''}
@@ -736,40 +736,40 @@ function renderWaiting(modeLabel) {
 
       <div class="main-box">
         <div class="between">
-          <strong style="font-size:14px">Age Assurance Check</strong>
+          <strong class="text-14">Age Assurance Check</strong>
           <span class="badge badge-amber">Sandbox Test Adapter</span>
         </div>
-        <div class="banner banner-amber" style="margin-top:10px">
+        <div class="banner banner-amber mt-3">
           Real ID/biometric verification requires a reviewed third-party provider before launch. Use these controls to test cryptographic verification, expiry, tampering, and session binding live.
         </div>
 
         ${state.challenge && !verified ? `
-          <p class="mono" style="font-size:11px;color:#666;margin:10px 0 0">
+          <p class="mono note-xs-mt">
             Challenge: ${esc(state.challenge.challengeId)} · Session: ${esc(s?.sessionRef)}
           </p>
         ` : ''}
 
         ${(state.errorMessage || s?.ageAssurance?.lastFailureReason) && !verified ? `
-          <div class="banner banner-rose" role="alert" style="margin-top:10px">
+          <div class="banner banner-rose mt-3" role="alert">
             ${esc(state.errorMessage || s?.ageAssurance?.lastFailureReason)}
           </div>
         ` : ''}
 
         ${!verified ? `
-          <div class="row" style="margin-top:12px">
+          <div class="row mt-4">
             <button id="age-verify-pass-btn" class="btn btn-blue btn-sm" data-age-outcome="verify" ${state.busy || restricted ? 'disabled' : ''}>Complete 18+ Test Check</button>
             <button class="btn btn-danger-soft btn-sm" data-age-outcome="fail" ${state.busy || restricted ? 'disabled' : ''}>Simulate Fail</button>
             <button class="btn btn-sm" data-age-outcome="expire" ${state.busy || restricted ? 'disabled' : ''}>Expired</button>
             <button class="btn btn-sm" data-age-outcome="tamper_signature" ${state.busy || restricted ? 'disabled' : ''}>Invalid Sig</button>
             <button class="btn btn-sm" data-age-outcome="mismatch_session" ${state.busy || restricted ? 'disabled' : ''}>Wrong Session</button>
           </div>
-          <div class="row" style="margin-top:10px;padding-top:10px;border-top:1px solid #ececec;font-size:12px">
-            ${failed ? `<button class="header-link" style="color:var(--blue)" id="retry-age-btn">Start fresh check</button>` : ''}
+          <div class="row divider-row">
+            ${failed ? `<button class="header-link text-blue" id="retry-age-btn">Start fresh check</button>` : ''}
             <button class="header-link" id="test-spoof-btn">Test client spoof bypass</button>
             <button class="header-link" id="test-queue-bypass-btn">Test direct Queue B join</button>
           </div>
           ${state.bypassResult ? `
-            <div class="banner banner-green" style="margin-top:10px">
+            <div class="banner banner-green mt-3">
               <strong>${esc(state.bypassResult.label)}:</strong>
               ${state.bypassResult.blocked
                 ? `Blocked (HTTP ${state.bypassResult.status}) — ${esc(state.bypassResult.reason)}`
@@ -777,7 +777,7 @@ function renderWaiting(modeLabel) {
             </div>
           ` : ''}
         ` : `
-          <div class="banner banner-green" style="margin-top:12px">
+          <div class="banner banner-green mt-4">
             <strong>Verified 18+</strong> · Ref: <span class="mono">${esc(s.ageAssurance.providerReference)}</span>
             · Expires ${s.ageAssurance.expiresAt ? new Date(s.ageAssurance.expiresAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '—'}
           </div>
@@ -790,12 +790,12 @@ function renderWaiting(modeLabel) {
 function renderChatRoom(isVideo) {
   if (!state.sessionId || !state.session) {
     return `
-      <div class="narrow-wrap" style="text-align:center">
+      <div class="narrow-wrap text-center">
         <div class="main-box">
-          <h1 style="font-size:24px;margin:0 0 8px">Start anonymous ${isVideo ? 'video' : 'text'} chat</h1>
-          <p style="color:#555;font-size:13px">You will enter the waiting queue while a quick 18+ check runs in the background.</p>
-          ${isVideo ? `<div class="banner banner-amber" style="margin:12px 0;text-align:left">Server-side AI video moderation is <strong>not active</strong> in this sandbox preview. No default recording.</div>` : ''}
-          <div class="row" style="justify-content:center;margin-top:14px">
+          <h1 class="heading-24-mb">Start anonymous ${isVideo ? 'video' : 'text'} chat</h1>
+          <p class="text-sub text-base">You will enter the waiting queue while a quick 18+ check runs in the background.</p>
+          ${isVideo ? `<div class="banner banner-amber my-3 text-left">Server-side AI video moderation is <strong>not active</strong> in this sandbox preview. No default recording.</div>` : ''}
+          <div class="row justify-center mt-5">
             <button class="btn" data-nav="/">Back</button>
             <button class="btn btn-blue" id="${isVideo ? 'quick-start-video' : 'quick-start-text'}">Confirm 18+ &amp; Start</button>
           </div>
@@ -811,7 +811,7 @@ function renderChatRoom(isVideo) {
   return `
     <div class="chat-workspace ${isVideo ? '' : 'text-only'}">
       ${isVideo ? `
-        <div class="banner banner-amber between" style="padding:6px 12px;font-size:11.5px">
+        <div class="banner banner-amber between banner-compact">
           <span>Server-side AI video moderation is <strong>not active</strong> in this sandbox. No default recording.</span>
           <span class="mono">${esc(state.rtcState)}</span>
         </div>
@@ -847,19 +847,19 @@ function renderChatRoom(isVideo) {
             <span>
               <strong>Verified Stranger</strong>
               ${shared.length ? ` · both like ${esc(shared.join(', '))}` : ''}
-              · <span class="mono" style="font-size:11px">${esc(state.wsStatus)}</span>
+              · <span class="mono text-xs">${esc(state.wsStatus)}</span>
             </span>
-            <div class="row" style="gap:6px">
+            <div class="row gap-6">
               <button class="btn btn-sm" id="chat-block-btn" title="Exclude partner and skip">Block</button>
               <button class="btn btn-danger-soft btn-sm" id="open-report-btn">Report</button>
               <button class="btn btn-sm" id="chat-leave-btn">Home</button>
             </div>
           </div>
 
-          ${state.mediaError ? `<div class="banner banner-rose" style="border-radius:0;border-left:none;border-right:none">${esc(state.mediaError)}</div>` : ''}
+          ${state.mediaError ? `<div class="banner banner-rose banner-flush">${esc(state.mediaError)}</div>` : ''}
 
           ${state.safetyBanner ? `
-            <div class="banner ${state.safetyBanner.level === 'critical' || state.safetyBanner.level === 'high' ? 'banner-rose' : state.safetyBanner.level === 'medium' ? 'banner-amber' : 'banner-blue'} between" style="border-radius:0;border-left:none;border-right:none">
+            <div class="banner ${state.safetyBanner.level === 'critical' || state.safetyBanner.level === 'high' ? 'banner-rose' : state.safetyBanner.level === 'medium' ? 'banner-amber' : 'banner-blue'} between banner-flush">
               <span>${esc(state.safetyBanner.text)}</span>
               <button class="header-link" id="dismiss-banner-btn">Dismiss</button>
             </div>
@@ -910,26 +910,26 @@ function renderChatRoom(isVideo) {
 
 function renderAdmin() {
   if (!state.adminAuthReady) {
-    return `<div class="narrow-wrap"><div class="main-box" style="text-align:center;color:#666">Checking authentication...</div></div>`;
+    return `<div class="narrow-wrap"><div class="main-box text-center text-muted">Checking authentication...</div></div>`;
   }
   if (!state.adminUser) {
     return `
-      <div class="narrow-wrap" style="max-width:440px;margin-top:48px">
-        <div class="main-box" style="text-align:center">
-          <h1 style="font-size:24px;margin:0 0 8px">Moderation Console</h1>
-          <p style="font-size:12.5px;color:#555">
+      <div class="narrow-wrap narrow-auth">
+        <div class="main-box text-center">
+          <h1 class="heading-24-mb">Moderation Console</h1>
+          <p class="auth-copy">
             Protected access for authorized moderators. Verified Google Sign-In required.
             No unrestricted access to private video feeds.
           </p>
-          <button id="admin-signin-btn" class="btn btn-blue" style="width:100%;padding:11px;margin-top:12px">
+          <button id="admin-signin-btn" class="btn btn-blue w-full btn-tall mt-4">
             Sign in with Google
           </button>
           ${state.adminShowOpenLink ? `
-            <div style="margin-top:10px">
-              <a href="${esc(window.location.href)}" target="_blank" rel="noopener noreferrer" style="font-size:12px;color:var(--blue)">Open in Browser to Sign In ↗</a>
+            <div class="mt-3">
+              <a href="${esc(window.location.href)}" target="_blank" rel="noopener noreferrer" class="auth-link">Open in Browser to Sign In ↗</a>
             </div>
           ` : ''}
-          ${state.adminAuthError ? `<div class="banner banner-rose" style="margin-top:12px">${esc(state.adminAuthError)}</div>` : ''}
+          ${state.adminAuthError ? `<div class="banner banner-rose mt-4">${esc(state.adminAuthError)}</div>` : ''}
         </div>
       </div>
     `;
@@ -944,8 +944,8 @@ function renderAdmin() {
       <div class="main-box">
         <div class="between">
           <div>
-            <h1 style="font-size:24px;margin:0">Safety &amp; Moderation</h1>
-            <div style="font-size:12px;color:#555;margin-top:2px">
+            <h1 class="heading-24">Safety &amp; Moderation</h1>
+            <div class="text-sm text-sub mt-1">
               <span class="mono">${esc(state.adminUser.email)}</span>
               · role: <strong>${esc(ov?.adminUser?.role || 'checking')}</strong>
               ${state.adminLiveLabel ? ` · ${esc(state.adminLiveLabel)}` : ''}
@@ -957,15 +957,15 @@ function renderAdmin() {
           </div>
         </div>
 
-        ${state.adminApiError ? `<div class="banner banner-rose" style="margin-top:12px">${esc(state.adminApiError)}</div>` : ''}
+        ${state.adminApiError ? `<div class="banner banner-rose mt-4">${esc(state.adminApiError)}</div>` : ''}
 
         <div class="admin-kpis">
           <div class="kpi-box"><div class="metric-lbl">Active</div><div class="metric-num">${m.activeSessions ?? 0}</div></div>
           <div class="kpi-box"><div class="metric-lbl">Queue A</div><div class="metric-num">${m.queueACount ?? 0}</div></div>
-          <div class="kpi-box"><div class="metric-lbl">Queue B</div><div class="metric-num" style="color:var(--blue)">${m.queueBCount ?? 0}</div></div>
+          <div class="kpi-box"><div class="metric-lbl">Queue B</div><div class="metric-num text-blue">${m.queueBCount ?? 0}</div></div>
           <div class="kpi-box"><div class="metric-lbl">Text / Video</div><div class="metric-num">${m.activeTextChats ?? 0}/${m.activeVideoChats ?? 0}</div></div>
-          <div class="kpi-box"><div class="metric-lbl">Pending cases</div><div class="metric-num" style="color:${(m.pendingCases ?? 0) > 0 ? 'var(--danger)' : 'inherit'}">${m.pendingCases ?? 0}</div></div>
-          <div class="kpi-box"><div class="metric-lbl">Open reports</div><div class="metric-num" style="color:${(m.openReports ?? 0) > 0 ? 'var(--danger)' : 'inherit'}">${m.openReports ?? 0}</div></div>
+          <div class="kpi-box"><div class="metric-lbl">Pending cases</div><div class="metric-num ${(m.pendingCases ?? 0) > 0 ? 'text-danger' : ''}">${m.pendingCases ?? 0}</div></div>
+          <div class="kpi-box"><div class="metric-lbl">Open reports</div><div class="metric-num ${(m.openReports ?? 0) > 0 ? 'text-danger' : ''}">${m.openReports ?? 0}</div></div>
         </div>
 
         <input id="admin-note-input" type="text" value="${esc(state.adminNote)}" placeholder="Optional decision note for your next moderation action..." />
@@ -982,15 +982,15 @@ function renderAdmin() {
 
         ${tab === 'cases' ? `
           <div class="stack">
-            ${(ov?.cases || []).length === 0 ? `<div style="text-align:center;color:#777;padding:18px">No moderation cases yet.</div>` : ''}
+            ${(ov?.cases || []).length === 0 ? `<div class="p-empty">No moderation cases yet.</div>` : ''}
             ${(ov?.cases || []).map((c) => `
-              <div class="banner between" style="background:#fafafa">
+              <div class="banner banner-soft between">
                 <div>
                   <span class="mono"><strong>${esc(c.caseId)}</strong></span>
                   <span class="badge ${c.severity === 'critical' ? 'badge-red' : c.severity === 'high' ? 'badge-amber' : ''}">${esc(c.severity)}</span>
                   <span class="badge">${esc(c.status)}</span>
-                  <div style="margin-top:4px">${esc(c.category)} · Session <span class="mono">${esc(c.sessionReference)}</span></div>
-                  <div style="color:#666">${esc(c.reviewNotes)}</div>
+                  <div class="mt-1">${esc(c.category)} · Session <span class="mono">${esc(c.sessionReference)}</span></div>
+                  <div class="text-muted">${esc(c.reviewNotes)}</div>
                 </div>
                 <div class="row">
                   <button class="btn btn-sm" data-case-id="${esc(c.caseId)}" data-case-action="claim">Claim</button>
@@ -1005,14 +1005,14 @@ function renderAdmin() {
 
         ${tab === 'reports' ? `
           <div class="stack">
-            ${(ov?.reports || []).length === 0 ? `<div style="text-align:center;color:#777;padding:18px">No reports submitted yet.</div>` : ''}
+            ${(ov?.reports || []).length === 0 ? `<div class="p-empty">No reports submitted yet.</div>` : ''}
             ${(ov?.reports || []).map((r) => `
-              <div class="banner between" style="background:#fafafa">
+              <div class="banner banner-soft between">
                 <div>
                   <span class="mono"><strong>${esc(r.reportId)}</strong></span>
-                  <strong style="color:var(--danger);margin-left:6px">${esc(r.category)}</strong>
+                  <strong class="text-danger ml-2">${esc(r.category)}</strong>
                   <span class="badge">${esc(r.status)}</span>
-                  <div style="margin-top:4px">${esc(r.description || 'No description provided.')}</div>
+                  <div class="mt-1">${esc(r.description || 'No description provided.')}</div>
                 </div>
                 <div class="row">
                   <button class="btn btn-green btn-sm" data-report-id="${esc(r.reportId)}" data-report-status="resolved">Resolve</button>
@@ -1028,13 +1028,13 @@ function renderAdmin() {
             <table>
               <thead><tr><th>Session Ref</th><th>State</th><th>Queue</th><th>Age Check</th><th>Risk</th><th>Action</th></tr></thead>
               <tbody>
-                ${(ov?.sessions || []).length === 0 ? `<tr><td colspan="6" style="text-align:center;color:#777">No active sessions.</td></tr>` : ''}
+                ${(ov?.sessions || []).length === 0 ? `<tr><td colspan="6" class="empty-cell">No active sessions.</td></tr>` : ''}
                 ${(ov?.sessions || []).map((s) => `
                   <tr>
                     <td class="mono">${esc(s.sessionRef)}</td>
                     <td class="mono">${esc(s.state)}</td>
                     <td>${s.queueStage ? `Queue ${esc(s.queueStage)}` : '—'}</td>
-                    <td style="color:${s.ageVerified ? 'var(--green)' : 'var(--amber-ink)'}">${s.ageVerified ? 'Verified 18+' : esc(s.ageStatus)}</td>
+                    <td class="${s.ageVerified ? 'text-green' : 'text-amber'}">${s.ageVerified ? 'Verified 18+' : esc(s.ageStatus)}</td>
                     <td>${esc(s.riskLevel)}</td>
                     <td>${s.restricted ? `<span class="badge badge-red">Restricted</span>` : `<button class="btn btn-danger-soft btn-sm" data-restrict-ref="${esc(s.sessionRef)}">Restrict</button>`}</td>
                   </tr>
@@ -1049,12 +1049,12 @@ function renderAdmin() {
             <table>
               <thead><tr><th>Event ID</th><th>Session</th><th>Result</th><th>Method</th><th>Time</th></tr></thead>
               <tbody>
-                ${(ov?.ageEvents || []).length === 0 ? `<tr><td colspan="5" style="text-align:center;color:#777">No verification events yet.</td></tr>` : ''}
+                ${(ov?.ageEvents || []).length === 0 ? `<tr><td colspan="5" class="empty-cell">No verification events yet.</td></tr>` : ''}
                 ${(ov?.ageEvents || []).map((e) => `
                   <tr>
                     <td class="mono">${esc(e.eventId)}</td>
                     <td class="mono">${esc(e.sessionReference)}</td>
-                    <td style="color:${e.eligibilityStatus === 'verified_adult' ? 'var(--green)' : 'var(--danger)'}">${esc(e.eligibilityStatus)}</td>
+                    <td class="${e.eligibilityStatus === 'verified_adult' ? 'text-green' : 'text-danger'}">${esc(e.eligibilityStatus)}</td>
                     <td class="mono">${esc(e.verificationMethod)}</td>
                     <td>${new Date(e.verifiedAt).toLocaleString()}</td>
                   </tr>
@@ -1066,11 +1066,11 @@ function renderAdmin() {
 
         ${tab === 'audit' ? `
           <div class="stack">
-            ${(ov?.auditEvents || []).length === 0 ? `<div style="text-align:center;color:#777;padding:18px">No audit events recorded yet.</div>` : ''}
+            ${(ov?.auditEvents || []).length === 0 ? `<div class="p-empty">No audit events recorded yet.</div>` : ''}
             ${(ov?.auditEvents || []).map((a) => `
-              <div class="banner between" style="background:#fafafa">
+              <div class="banner banner-soft between">
                 <div><strong class="mono">${esc(a.actionType)}</strong> · ${esc(a.summary)}</div>
-                <div class="mono" style="font-size:11px;color:#666">${esc(a.actorReference)} → ${esc(a.targetReference)}</div>
+                <div class="mono text-xs text-muted">${esc(a.actorReference)} → ${esc(a.targetReference)}</div>
               </div>
             `).join('')}
           </div>
@@ -1139,11 +1139,11 @@ function renderLegal(type) {
     <div class="narrow-wrap">
       <div class="banner banner-amber"><strong>Draft template — legal review required:</strong> India compliance baseline draft. Not legal advice or certification.</div>
       <div class="main-box">
-        <div class="between" style="margin-bottom:12px">
-          <h1 style="font-size:26px;margin:0">${title}</h1>
+        <div class="between mb-3">
+          <h1 class="heading-26">${title}</h1>
           <button class="btn btn-sm" data-nav="/">Back</button>
         </div>
-        <div style="font-size:13.5px;line-height:1.65">${body}</div>
+        <div class="text-lg-body">${body}</div>
       </div>
     </div>
   `;
@@ -1156,16 +1156,16 @@ function renderConsentModal() {
   return `
     <div class="modal-backdrop">
       <div class="modal-card" role="dialog" aria-modal="true">
-        <h2 style="font-size:20px;margin:0 0 6px">Confirm before starting (${esc(state.consentModalMode)})</h2>
-        <p style="font-size:12.5px;color:#555;margin:0 0 12px">
+        <h2 class="heading-20">Confirm before starting (${esc(state.consentModalMode)})</h2>
+        <p class="auth-copy">
           You will enter our waiting queue while a quick 18+ age check runs in the background.
         </p>
-        <div class="banner stack" style="background:#fafafa;gap:10px">
+        <div class="banner banner-soft stack gap-10">
           <label class="check-row"><input id="chk-adult" type="checkbox" ${c.adult ? 'checked' : ''} /><span>I confirm I am <strong>18+</strong> and understand this checkbox alone is not proof of age.</span></label>
           <label class="check-row"><input id="chk-terms" type="checkbox" ${c.terms ? 'checked' : ''} /><span>I agree to the Terms &amp; Community Guidelines.</span></label>
           <label class="check-row"><input id="chk-privacy" type="checkbox" ${c.privacy ? 'checked' : ''} /><span>I understand there is no default recording and limited safety records may be kept.</span></label>
         </div>
-        <div class="row" style="justify-content:flex-end;margin-top:16px">
+        <div class="row justify-end mt-6">
           <button class="btn btn-sm" id="consent-cancel-btn">Cancel</button>
           <button class="btn btn-blue btn-sm" id="consent-confirm-btn" ${ready ? '' : 'disabled'}>Enter queue</button>
         </div>
@@ -1179,14 +1179,14 @@ function renderReportModal() {
   return `
     <div class="modal-backdrop">
       <div class="modal-card" role="dialog" aria-modal="true">
-        <h2 style="font-size:20px;margin:0 0 6px">Report a safety issue</h2>
-        <p style="font-size:12px;color:#555;margin:0 0 12px">Minimal metadata only — full conversation is not recorded.</p>
+        <h2 class="heading-20">Report a safety issue</h2>
+        <p class="auth-copy">Minimal metadata only — full conversation is not recorded.</p>
         ${state.reportResult ? `
           <div class="banner banner-green">
             <strong>Report recorded.</strong><br/>
             <span class="mono">Ref: ${esc(state.reportResult.reportId)} · Case: ${esc(state.reportResult.caseId)}</span>
           </div>
-          <button class="btn btn-blue" style="width:100%;margin-top:14px" id="close-report-btn">Close</button>
+          <button class="btn btn-blue w-full mt-5" id="close-report-btn">Close</button>
         ` : `
           <form id="report-submit-form" class="stack">
             <div>
@@ -1201,7 +1201,7 @@ function renderReportModal() {
             </div>
             <label class="check-row"><input id="rpt-end" type="checkbox" ${state.reportEndConv ? 'checked' : ''} /><span>End conversation &amp; exclude partner</span></label>
             ${state.reportError ? `<div class="banner banner-rose">${esc(state.reportError)}</div>` : ''}
-            <div class="row" style="justify-content:flex-end">
+            <div class="row justify-end">
               <button type="button" class="btn btn-sm" id="close-report-btn">Cancel</button>
               <button type="submit" class="btn btn-danger btn-sm">Submit report</button>
             </div>

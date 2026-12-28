@@ -71,11 +71,13 @@ function setSecurityHeaders(res) {
     [
       "default-src 'self'",
       "script-src 'self' https://www.gstatic.com https://apis.google.com",
-      "style-src 'self' 'unsafe-inline'",
+      "style-src 'self'",
+      "font-src 'self'",
       "img-src 'self' data: https://lh3.googleusercontent.com",
       "connect-src 'self' wss: ws: https://*.googleapis.com https://*.firebaseio.com https://www.gstatic.com",
       "frame-src 'self' https://*.firebaseapp.com https://accounts.google.com",
       "media-src 'self' blob:",
+      "form-action 'self'",
       "object-src 'none'",
       "base-uri 'self'",
       "frame-ancestors 'self'",
@@ -850,6 +852,7 @@ const server = http.createServer(async (req, res) => {
     }
     if (!res.headersSent) {
       sendJson(res, status, {
+        ...(err.code && (err.expose || status < 500) ? { code: err.code } : {}),
         error: err.expose || status < 500 ? err.message : 'Internal server error.',
         ...(status >= 500 ? { requestId } : {}),
       });
