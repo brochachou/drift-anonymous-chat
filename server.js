@@ -2,7 +2,15 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
-import { config, ROOT_DIR } from './server/config.js';
+import {
+  config,
+  ROOT_DIR,
+  validateConfig,
+  isOriginAllowed,
+  getClientIp,
+  computeClientFingerprint,
+  getPublicFirebaseConfig,
+} from './server/config.js';
 import { store } from './server/repositories/firestoreStore.js';
 import { sessionStore } from './server/services/sessionStore.js';
 import {
@@ -14,6 +22,12 @@ import { attemptMatch, estimateWaitSeconds } from './server/services/matchmaking
 import { getVideoSafetyStatus } from './server/services/videoSafetyService.js';
 import { submitUserReport } from './server/services/moderationService.js';
 import { authenticateAdminRequest } from './server/middleware/auth.js';
+import {
+  checkHttpRateLimit,
+  consumeRateLimit,
+  peekCooldown,
+  getRateLimitBackendName,
+} from './server/middleware/rateLimit.js';
 import { acceptWebSocketUpgrade } from './server/websocket/wsServer.js';
 import {
   attachChatWebSocket,
@@ -23,6 +37,10 @@ import {
 } from './server/websocket/chatHandler.js';
 import { attachSignallingWebSocket } from './server/websocket/signallingHandler.js';
 
+const cfgCheck = validateConfig();
+for (const w of cfgCheck.warnings) {
+  console.warn(`[config] WARNING: ${w}`);
+}
 store.init();
 
 const PUBLIC_DIR = path.join(ROOT_DIR, 'public');
@@ -38,36 +56,48 @@ const MIME_TYPES = {
   '.ico': 'image/x-icon',
 };
 
-// Sliding-window rate limiter
-const rateBuckets = new Map();
-setInterval(() => {
-  const now = Date.now();
-  for (const [k, entry] of rateBuckets.entries()) {
-    if (now > entry.resetAt) rateBuckets.delete(k);
-  }
-}, 60_000).unref?.();
-
-function checkRateLimit(req, prefix, max = 100, windowMs = 60_000) {
-  const ip =
-    (req.headers['x-forwarded-for'] || '').toString().split(',')[0].trim() ||
-    req.socket?.remoteAddress ||
-    'unknown';
-  const key = `${prefix}:${ip}`;
-  const now = Date.now();
-  let entry = rateBuckets.get(key);
-  if (!entry || now > entry.resetAt) {
-    entry = { count: 0, resetAt: now + windowMs };
-    rateBuckets.set(key, entry);
-  }
-  entry.count += 1;
-  return entry.count <= max;
-}
+const CASE_ID_RE = /^CAS-[A-F0-9]{12}$/;
+const REPORT_ID_RE = /^RPT-[A-F0-9]{12}$/;
+const SESSION_REF_RE = /^SES-[A-F0-9]{12}$/;
 
 function setSecurityHeaders(res) {
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('X-Frame-Options', 'SAMEORIGIN');
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
   res.setHeader('Cross-Origin-Opener-Policy', 'same-origin-allow-popups');
+  res.setHeader('Permissions-Policy', 'camera=(self), microphone=(self), geolocation=()');
+  res.setHeader(
+    'Content-Security-Policy',
+    [
+      "default-src 'self'",
+      "script-src 'self' https://www.gstatic.com https://apis.google.com",
+      "style-src 'self' 'unsafe-inline'",
+      "img-src 'self' data: https://lh3.googleusercontent.com",
+      "connect-src 'self' wss: ws: https://*.googleapis.com https://*.firebaseio.com https://www.gstatic.com",
+      "frame-src 'self' https://*.firebaseapp.com https://accounts.google.com",
+      "media-src 'self' blob:",
+      "object-src 'none'",
+      "base-uri 'self'",
+      "frame-ancestors 'self'",
+    ].join('; ')
+  );
+  if (config.isProduction) {
+    res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+  }
+}
+
+function applyCorsHeaders(req, res) {
+  const origin = req.headers.origin;
+  if (!origin) return true;
+  if (!isOriginAllowed(origin, req.headers.host)) {
+    return false;
+  }
+  res.setHeader('Access-Control-Allow-Origin', origin);
+  res.setHeader('Vary', 'Origin');
+  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-Session-Id');
+  res.setHeader('Access-Control-Max-Age', '600');
+  return true;
 }
 
 function sendJson(res, status, payload) {
@@ -75,6 +105,7 @@ function sendJson(res, status, payload) {
   res.writeHead(status, {
     'Content-Type': 'application/json; charset=utf-8',
     'Content-Length': Buffer.byteLength(body),
+    'Cache-Control': 'no-store',
   });
   res.end(body);
 }
@@ -86,7 +117,7 @@ function readJsonBody(req, limitBytes = 64 * 1024) {
     req.on('data', (chunk) => {
       total += chunk.length;
       if (total > limitBytes) {
-        reject(Object.assign(new Error('Request body too large'), { status: 413 }));
+        reject(Object.assign(new Error('Request body too large'), { status: 413, expose: true }));
         req.destroy();
         return;
       }
@@ -95,46 +126,108 @@ function readJsonBody(req, limitBytes = 64 * 1024) {
     req.on('end', () => {
       if (chunks.length === 0) return resolve({});
       try {
-        resolve(JSON.parse(Buffer.concat(chunks).toString('utf8')));
+        const parsed = JSON.parse(Buffer.concat(chunks).toString('utf8'));
+        if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+          return reject(Object.assign(new Error('JSON body must be an object'), { status: 400, expose: true }));
+        }
+        resolve(parsed);
       } catch {
-        reject(Object.assign(new Error('Invalid JSON body'), { status: 400 }));
+        reject(Object.assign(new Error('Invalid JSON body'), { status: 400, expose: true }));
       }
     });
     req.on('error', reject);
   });
 }
 
-function getSessionFromReq(req, url, body) {
-  const sessionId =
-    req.headers['x-session-id'] ||
-    (body && body.sessionId) ||
-    url.searchParams.get('sessionId');
-  if (typeof sessionId !== 'string') return null;
-  return sessionStore.getSession(sessionId);
+/**
+ * Resolves the authenticated anonymous session strictly from the `X-Session-Id` header.
+ * Never accepts `sessionId` from URL query strings on HTTP endpoints (prevents log leakage).
+ * `allowBodyFallback` is reserved strictly for POST /api/v1/sessions/leave (navigator.sendBeacon).
+ */
+function getSessionFromReq(req, body, { allowBodyFallback = false } = {}) {
+  const headerId = req.headers['x-session-id'];
+  const raw = typeof headerId === 'string'
+    ? headerId.trim()
+    : allowBodyFallback && typeof body?.sessionId === 'string'
+      ? body.sessionId.trim()
+      : '';
+  if (!sessionStore.isValidSessionIdFormat(raw)) return null;
+  return sessionStore.getSession(raw);
 }
 
-function hashClientKey(req) {
-  const ip =
-    (req.headers['x-forwarded-for'] || '').toString().split(',')[0].trim() ||
-    req.socket?.remoteAddress ||
-    'unknown';
-  const ua = (req.headers['user-agent'] || '').toString();
-  return crypto.createHash('sha256').update(`${ip}|${ua}`).digest('hex').slice(0, 32);
+async function enforceLimit(req, res, opts) {
+  const result = await checkHttpRateLimit(req, res, opts);
+  if (!result.allowed) {
+    sendJson(res, 429, {
+      code: 'RATE_LIMITED',
+      error: `Too many requests. Please wait ${result.retryAfterSec}s before trying again.`,
+      retryAfterSec: result.retryAfterSec,
+    });
+    return false;
+  }
+  return true;
+}
+
+async function authenticateWithBruteForceGuard(req, res, allowedRoles) {
+  const ip = getClientIp(req);
+  const failCheck = await peekCooldown({
+    prefix: 'admin_auth_fail:ip',
+    identifier: ip,
+  });
+  if (!failCheck.allowed) {
+    res.setHeader('Retry-After', String(failCheck.retryAfterSec));
+    const err = new Error(`Too many failed sign-in attempts. Try again in ${failCheck.retryAfterSec}s.`);
+    err.status = 429;
+    err.expose = true;
+    throw err;
+  }
+
+  try {
+    return await authenticateAdminRequest(req, allowedRoles);
+  } catch (err) {
+    if (err.status === 401 || err.status === 403) {
+      await consumeRateLimit({
+        prefix: 'admin_auth_fail:ip',
+        identifier: ip,
+        max: config.rateLimits.adminAuthFailPer15Min,
+        windowMs: 15 * 60_000,
+        enableCooldown: true,
+      });
+    }
+    throw err;
+  }
 }
 
 async function handleApi(req, res, url) {
   const pathname = url.pathname;
   const method = req.method || 'GET';
 
-  if (!checkRateLimit(req, 'api', 180, 60_000)) {
-    return sendJson(res, 429, { error: 'Too many requests. Please slow down.' });
+  if (!applyCorsHeaders(req, res)) {
+    return sendJson(res, 403, { error: 'Origin not allowed.' });
+  }
+  if (method === 'OPTIONS') {
+    res.writeHead(204);
+    return res.end();
   }
 
-  // Public Firebase config (safe client config only — no secrets)
+  if (
+    !(await enforceLimit(req, res, {
+      prefix: 'api',
+      max: config.rateLimits.apiPerMin,
+      windowMs: 60_000,
+      enableCooldown: true,
+    }))
+  ) {
+    return;
+  }
+
+  // Public Firebase Web config (safe public fields only — no server secrets)
   if (method === 'GET' && pathname === '/api/v1/config/firebase') {
-    const cfgPath = path.join(ROOT_DIR, 'firebase-applet-config.json');
-    if (!fs.existsSync(cfgPath)) return sendJson(res, 404, { error: 'Firebase config not found.' });
-    return sendJson(res, 200, JSON.parse(fs.readFileSync(cfgPath, 'utf8')));
+    const pub = getPublicFirebaseConfig();
+    if (!pub.projectId || !pub.apiKey) {
+      return sendJson(res, 404, { error: 'Firebase client configuration unavailable.' });
+    }
+    return sendJson(res, 200, pub);
   }
 
   if (method === 'GET' && pathname === '/api/v1/health') {
@@ -144,6 +237,7 @@ async function handleApi(req, res, url) {
       time: new Date().toISOString(),
       videoSafety: getVideoSafetyStatus(),
       adultContentCategoryEnabled: config.adultContentCategoryEnabled,
+      rateLimitBackend: getRateLimitBackendName(),
       stats: sessionStore.getStats(),
     });
   }
@@ -157,8 +251,23 @@ async function handleApi(req, res, url) {
 
   // --- Sessions ---
   if (method === 'POST' && pathname === '/api/v1/sessions/create') {
-    if (!checkRateLimit(req, 'create_session', 40, 60_000)) {
-      return sendJson(res, 429, { error: 'Session creation rate limit reached.' });
+    if (
+      !(await enforceLimit(req, res, {
+        prefix: 'session_create_min',
+        max: config.rateLimits.sessionCreatePerMin,
+        windowMs: 60_000,
+      }))
+    ) {
+      return;
+    }
+    if (
+      !(await enforceLimit(req, res, {
+        prefix: 'session_create_hour',
+        max: config.rateLimits.sessionCreatePerHour,
+        windowMs: 60 * 60_000,
+      }))
+    ) {
+      return;
     }
     const body = await readJsonBody(req);
     if (!body.consentAccepted) {
@@ -169,7 +278,7 @@ async function handleApi(req, res, url) {
     const session = sessionStore.createSession({
       preferences: body.preferences,
       consentAccepted: body.consentAccepted,
-      clientFingerprintHash: hashClientKey(req),
+      clientFingerprintHash: computeClientFingerprint(req),
     });
     if (!session.safety.restricted) {
       sessionStore.enqueuePreVerification(session);
@@ -181,8 +290,36 @@ async function handleApi(req, res, url) {
     });
   }
 
+  if (method === 'POST' && pathname === '/api/v1/sessions/ws-ticket') {
+    const body = await readJsonBody(req);
+    const session = getSessionFromReq(req, body);
+    if (!session) return sendJson(res, 401, { error: 'Valid anonymous session required.' });
+    if (
+      !(await enforceLimit(req, res, {
+        prefix: 'ws_ticket',
+        max: config.rateLimits.wsTicketPerMin,
+        windowMs: 60_000,
+        sessionKey: session.sessionRef,
+      }))
+    ) {
+      return;
+    }
+    const channel = body.channel === 'signalling' ? 'signalling' : 'chat';
+    if (channel === 'signalling' && !sessionStore.isAgeVerifiedValid(session)) {
+      return sendJson(res, 403, {
+        code: 'AGE_VERIFICATION_REQUIRED',
+        error: 'WebRTC signalling requires completed backend age assurance.',
+      });
+    }
+    const issued = sessionStore.issueWsTicket(session.sessionId, channel);
+    if (!issued) {
+      return sendJson(res, 403, { error: 'Session is restricted and cannot open a socket.' });
+    }
+    return sendJson(res, 200, issued);
+  }
+
   if (method === 'GET' && pathname === '/api/v1/sessions/status') {
-    const session = getSessionFromReq(req, url);
+    const session = getSessionFromReq(req);
     if (!session) return sendJson(res, 404, { error: 'Session not found or expired.' });
     return sendJson(res, 200, {
       session: sessionStore.getPublicSessionView(session),
@@ -193,7 +330,7 @@ async function handleApi(req, res, url) {
 
   if (method === 'POST' && pathname === '/api/v1/sessions/preferences') {
     const body = await readJsonBody(req);
-    const session = getSessionFromReq(req, url, body);
+    const session = getSessionFromReq(req, body);
     if (!session) return sendJson(res, 404, { error: 'Session not found or expired.' });
     if (session.safety.restricted) {
       return sendJson(res, 403, { error: 'Session is restricted across all communication modes.' });
@@ -205,8 +342,18 @@ async function handleApi(req, res, url) {
   // --- Age Assurance ---
   if (method === 'POST' && pathname === '/api/v1/age-assurance/start') {
     const body = await readJsonBody(req);
-    const session = getSessionFromReq(req, url, body);
+    const session = getSessionFromReq(req, body);
     if (!session) return sendJson(res, 404, { error: 'Session not found or expired.' });
+    if (
+      !(await enforceLimit(req, res, {
+        prefix: 'age_start',
+        max: config.rateLimits.ageStartPerMin,
+        windowMs: 60_000,
+        sessionKey: session.sessionRef,
+      }))
+    ) {
+      return;
+    }
     if (session.safety.restricted) {
       return sendJson(res, 403, { error: 'Session is restricted and cannot start verification.' });
     }
@@ -219,8 +366,18 @@ async function handleApi(req, res, url) {
 
   if (method === 'POST' && pathname === '/api/v1/age-assurance/callback') {
     const body = await readJsonBody(req);
-    const session = getSessionFromReq(req, url, body);
+    const session = getSessionFromReq(req, body);
     if (!session) return sendJson(res, 404, { error: 'Session not found or expired.' });
+    if (
+      !(await enforceLimit(req, res, {
+        prefix: 'age_callback',
+        max: config.rateLimits.ageCallbackPerMin,
+        windowMs: 60_000,
+        sessionKey: session.sessionRef,
+      }))
+    ) {
+      return;
+    }
 
     let assertionEnvelope = body.assertion;
     if (!assertionEnvelope && body.sandboxOutcome) {
@@ -236,7 +393,7 @@ async function handleApi(req, res, url) {
           error:
             err.message === 'NO_ACTIVE_CHALLENGE'
               ? 'Start an age-assurance check first.'
-              : err.message,
+              : 'Unable to prepare verification assertion.',
         });
       }
     }
@@ -260,7 +417,7 @@ async function handleApi(req, res, url) {
         notifyMatchFound(session, matchResult.partner, matchResult.match);
       }
     } catch (err) {
-      console.warn('[matchmaking] Post-verification enqueue failed:', err.message);
+      console.warn('[matchmaking] Post-verification enqueue failed');
     }
 
     return sendJson(res, 200, {
@@ -275,7 +432,7 @@ async function handleApi(req, res, url) {
   }
 
   if (method === 'GET' && pathname === '/api/v1/age-assurance/status') {
-    const session = getSessionFromReq(req, url);
+    const session = getSessionFromReq(req);
     if (!session) return sendJson(res, 404, { error: 'Session not found or expired.' });
     return sendJson(res, 200, {
       ageAssurance: sessionStore.getPublicSessionView(session).ageAssurance,
@@ -285,8 +442,18 @@ async function handleApi(req, res, url) {
   // --- Matchmaking ---
   if (method === 'POST' && pathname === '/api/v1/matchmaking/join') {
     const body = await readJsonBody(req);
-    const session = getSessionFromReq(req, url, body);
+    const session = getSessionFromReq(req, body);
     if (!session) return sendJson(res, 404, { error: 'Session not found or expired.' });
+    if (
+      !(await enforceLimit(req, res, {
+        prefix: 'match_join',
+        max: config.rateLimits.matchJoinPerMin,
+        windowMs: 60_000,
+        sessionKey: session.sessionRef,
+      }))
+    ) {
+      return;
+    }
     if (session.safety.restricted) {
       return sendJson(res, 403, {
         code: 'SESSION_RESTRICTED',
@@ -327,7 +494,7 @@ async function handleApi(req, res, url) {
 
   if (method === 'POST' && pathname === '/api/v1/sessions/leave') {
     const body = await readJsonBody(req).catch(() => ({}));
-    const session = getSessionFromReq(req, url, body);
+    const session = getSessionFromReq(req, body, { allowBodyFallback: true });
     if (!session) return sendJson(res, 200, { ok: true });
     if (!session.safety.restricted) {
       const ended = sessionStore.closeSession(session.sessionId, { excludePair: false });
@@ -340,7 +507,7 @@ async function handleApi(req, res, url) {
 
   if (method === 'POST' && pathname === '/api/v1/matchmaking/leave') {
     const body = await readJsonBody(req);
-    const session = getSessionFromReq(req, url, body);
+    const session = getSessionFromReq(req, body);
     if (!session) return sendJson(res, 404, { error: 'Session not found or expired.' });
     if (body.terminateSession && !session.safety.restricted) {
       const ended = sessionStore.closeSession(session.sessionId, {
@@ -353,7 +520,7 @@ async function handleApi(req, res, url) {
     }
     const ended = sessionStore.endMatch(session.sessionId, {
       excludePair: Boolean(body.blockPair),
-      durationMs: body.blockPair ? 24 * 60 * 60 * 1000 : config.repeatMatchExcludeMs,
+      durationMs: body.blockPair ? config.retention.restrictionBlockMs : config.repeatMatchExcludeMs,
     });
     if (ended) {
       notifyPartnerDisconnected(ended, session.sessionId, 'Your partner disconnected.');
@@ -365,8 +532,18 @@ async function handleApi(req, res, url) {
   // --- Reports ---
   if (method === 'POST' && pathname === '/api/v1/reports/create') {
     const body = await readJsonBody(req);
-    const session = getSessionFromReq(req, url, body);
+    const session = getSessionFromReq(req, body);
     if (!session) return sendJson(res, 404, { error: 'Valid anonymous session required.' });
+    if (
+      !(await enforceLimit(req, res, {
+        prefix: 'report_create',
+        max: config.rateLimits.reportPerMin,
+        windowMs: 60_000,
+        sessionKey: session.sessionRef,
+      }))
+    ) {
+      return;
+    }
     const { report, moderationCase, ended } = await submitUserReport({
       reporterSession: session,
       category: body.category,
@@ -390,6 +567,15 @@ async function handleApi(req, res, url) {
   }
 
   if (method === 'POST' && pathname === '/api/v1/reports/public') {
+    if (
+      !(await enforceLimit(req, res, {
+        prefix: 'public_report',
+        max: config.rateLimits.publicReportPerHour,
+        windowMs: 60 * 60_000,
+      }))
+    ) {
+      return;
+    }
     const body = await readJsonBody(req);
     const cleanDesc = String(body.description || '').trim().slice(0, 1000);
     if (!cleanDesc) {
@@ -428,8 +614,20 @@ async function handleApi(req, res, url) {
   }
 
   // --- Protected Admin & Moderation API ---
+  if (pathname.startsWith('/api/v1/admin/')) {
+    if (
+      !(await enforceLimit(req, res, {
+        prefix: 'admin_api',
+        max: config.rateLimits.adminPerMin,
+        windowMs: 60_000,
+      }))
+    ) {
+      return;
+    }
+  }
+
   if (method === 'GET' && pathname === '/api/v1/admin/overview') {
-    const adminUser = await authenticateAdminRequest(req);
+    const adminUser = await authenticateWithBruteForceGuard(req, res, ['admin', 'moderator', 'reviewer']);
     const [cases, reports, safetyEvents, ageEvents, auditEvents] = await Promise.all([
       store.listModerationCases(50),
       store.listReports(50),
@@ -458,14 +656,22 @@ async function handleApi(req, res, url) {
 
   const caseActionMatch = pathname.match(/^\/api\/v1\/admin\/cases\/([^/]+)\/action$/);
   if (method === 'POST' && caseActionMatch) {
-    const adminUser = await authenticateAdminRequest(req);
     const caseId = decodeURIComponent(caseActionMatch[1]);
+    if (!CASE_ID_RE.test(caseId)) {
+      return sendJson(res, 400, { error: 'Invalid case identifier.' });
+    }
     const body = await readJsonBody(req);
     const { action, notes = '' } = body;
     const allowedActions = ['claim', 'pause_session', 'restrict_session', 'escalate', 'close'];
     if (!allowedActions.includes(action)) {
       return sendJson(res, 400, { error: 'Unsupported moderation action.' });
     }
+    const requiredRoles =
+      action === 'restrict_session' || action === 'pause_session'
+        ? ['admin', 'moderator']
+        : ['admin', 'moderator', 'reviewer'];
+    const adminUser = await authenticateWithBruteForceGuard(req, res, requiredRoles);
+
     const existing = await store.getModerationCase(caseId);
     if (!existing) return sendJson(res, 404, { error: 'Moderation case not found.' });
 
@@ -478,7 +684,7 @@ async function handleApi(req, res, url) {
 
     if (targetSession && action === 'pause_session') {
       targetSession.safety.paused = true;
-      targetSession.safety.pausedReason = notes || 'Paused by moderator for review.';
+      targetSession.safety.pausedReason = String(notes).slice(0, 300) || 'Paused by moderator for review.';
       notifySession(targetSession.sessionId, {
         type: 'safety_action',
         level: 'high',
@@ -490,7 +696,7 @@ async function handleApi(req, res, url) {
     if (targetSession && action === 'restrict_session') {
       sessionStore.restrictSession(
         targetSession,
-        notes || `Restricted by moderator (${caseId}) across all communication modes.`
+        String(notes).slice(0, 300) || `Restricted by moderator (${caseId}) across all communication modes.`
       );
       const ended = sessionStore.endMatch(targetSession.sessionId, { excludePair: true });
       notifySession(targetSession.sessionId, {
@@ -530,8 +736,11 @@ async function handleApi(req, res, url) {
 
   const reportResolveMatch = pathname.match(/^\/api\/v1\/admin\/reports\/([^/]+)\/resolve$/);
   if (method === 'POST' && reportResolveMatch) {
-    const adminUser = await authenticateAdminRequest(req);
+    const adminUser = await authenticateWithBruteForceGuard(req, res, ['admin', 'moderator', 'reviewer']);
     const reportId = decodeURIComponent(reportResolveMatch[1]);
+    if (!REPORT_ID_RE.test(reportId)) {
+      return sendJson(res, 400, { error: 'Invalid report identifier.' });
+    }
     const body = await readJsonBody(req);
     const status = body.status || 'resolved';
     const resolutionNote = String(body.resolutionNote || '').trim().slice(0, 500);
@@ -559,11 +768,11 @@ async function handleApi(req, res, url) {
 
   const restrictMatch = pathname.match(/^\/api\/v1\/admin\/sessions\/([^/]+)\/restrict$/);
   if (method === 'POST' && restrictMatch) {
-    const adminUser = await authenticateAdminRequest(req);
-    if (!['admin', 'moderator'].includes(adminUser.role)) {
-      return sendJson(res, 403, { error: 'Insufficient role privileges.' });
-    }
+    const adminUser = await authenticateWithBruteForceGuard(req, res, ['admin', 'moderator']);
     const sessionRef = decodeURIComponent(restrictMatch[1]);
+    if (!SESSION_REF_RE.test(sessionRef)) {
+      return sendJson(res, 400, { error: 'Invalid session reference.' });
+    }
     const body = await readJsonBody(req);
     const target = sessionStore.getSessionByRef(sessionRef);
     if (!target) return sendJson(res, 404, { error: 'Session is no longer active.' });
@@ -594,6 +803,11 @@ async function handleApi(req, res, url) {
 function serveStatic(req, res, pathname) {
   const safePath = path.normalize(pathname).replace(/^(\.\.[/\\])+/, '');
   let filePath = path.join(PUBLIC_DIR, safePath === '/' ? 'index.html' : safePath);
+  if (!filePath.startsWith(PUBLIC_DIR)) {
+    res.writeHead(403);
+    res.end('Forbidden');
+    return;
+  }
   if (!fs.existsSync(filePath) || fs.statSync(filePath).isDirectory()) {
     filePath = path.join(PUBLIC_DIR, 'index.html');
   }
@@ -619,28 +833,82 @@ const server = http.createServer(async (req, res) => {
     }
     serveStatic(req, res, url.pathname);
   } catch (err) {
-    console.error('[server] Error:', err.message);
+    const status = typeof err.status === 'number' ? err.status : 500;
+    const requestId = crypto.randomBytes(4).toString('hex');
+    if (status >= 500) {
+      // Log minimal safe context; never dump raw headers, tokens, or credentials
+      console.error(`[server] err=${requestId} status=${status} path=${url.pathname}`);
+    }
     if (!res.headersSent) {
-      sendJson(res, err.status || 500, {
-        error: err.message || 'Internal server error',
+      sendJson(res, status, {
+        error: err.expose || status < 500 ? err.message : 'Internal server error.',
+        ...(status >= 500 ? { requestId } : {}),
       });
     }
   }
 });
 
-server.on('upgrade', (req, socket) => {
+function rejectWsUpgrade(socket, statusLine, message) {
+  socket.write(
+    `HTTP/1.1 ${statusLine}\r\nContent-Type: text/plain\r\nConnection: close\r\n\r\n${message}`
+  );
+  socket.destroy();
+}
+
+server.on('upgrade', async (req, socket) => {
   try {
     const url = new URL(req.url || '/', `http://${req.headers.host || 'localhost'}`);
-    const sessionId = url.searchParams.get('sessionId') || '';
+    const origin = req.headers.origin;
+    // Prevent Cross-Site WebSocket Hijacking (CSWSH)
+    if (origin && !isOriginAllowed(origin, req.headers.host)) {
+      return rejectWsUpgrade(socket, '403 Forbidden', 'Origin not allowed');
+    }
 
-    if (url.pathname === '/ws/chat') {
-      const ws = acceptWebSocketUpgrade(req, socket, { maxPayload: 32 * 1024 });
-      if (ws) attachChatWebSocket(ws, sessionId);
-    } else if (url.pathname === '/ws/signalling') {
-      const ws = acceptWebSocketUpgrade(req, socket, { maxPayload: 64 * 1024 });
-      if (ws) attachSignallingWebSocket(ws, sessionId);
+    const ip = getClientIp(req);
+    const rl = await consumeRateLimit({
+      prefix: 'ws_upgrade:ip',
+      identifier: ip,
+      max: config.rateLimits.wsUpgradePerMin,
+      windowMs: 60_000,
+      enableCooldown: true,
+    });
+    if (!rl.allowed) {
+      return rejectWsUpgrade(socket, '429 Too Many Requests', 'Rate limit exceeded');
+    }
+
+    const expectedChannel =
+      url.pathname === '/ws/chat'
+        ? 'chat'
+        : url.pathname === '/ws/signalling'
+          ? 'signalling'
+          : null;
+    if (!expectedChannel) {
+      return rejectWsUpgrade(socket, '404 Not Found', 'Unknown WebSocket endpoint');
+    }
+
+    // Prefer single-use short-lived ticket so raw sessionId never appears in URL logs.
+    // Fallback to X-Session-Id header only (for non-browser clients). Query `?sessionId=` is rejected.
+    const ticket = url.searchParams.get('ticket') || '';
+    let sessionId = '';
+    if (ticket) {
+      sessionId = sessionStore.consumeWsTicket(ticket, expectedChannel) || '';
+    } else if (typeof req.headers['x-session-id'] === 'string') {
+      sessionId = req.headers['x-session-id'].trim();
+    }
+
+    if (!sessionStore.isValidSessionIdFormat(sessionId) || !sessionStore.getSession(sessionId)) {
+      return rejectWsUpgrade(socket, '401 Unauthorized', 'Valid WebSocket ticket or session required');
+    }
+
+    const ws = acceptWebSocketUpgrade(req, socket, {
+      maxPayload: expectedChannel === 'chat' ? 32 * 1024 : 64 * 1024,
+    });
+    if (!ws) return;
+
+    if (expectedChannel === 'chat') {
+      attachChatWebSocket(ws, sessionId);
     } else {
-      socket.destroy();
+      attachSignallingWebSocket(ws, sessionId);
     }
   } catch {
     socket.destroy();
@@ -648,5 +916,5 @@ server.on('upgrade', (req, socket) => {
 });
 
 server.listen(config.port, config.host, () => {
-  console.log(`Drift server running at http://localhost:${config.port}`);
+  console.log(`Drift server (${config.env}) running at http://localhost:${config.port}`);
 });
