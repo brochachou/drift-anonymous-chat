@@ -112,19 +112,48 @@ export class MemoryRateLimitStore {
  * Activates automatically when REDIS_URL is configured (redis:// or rediss://).
  */
 export class RedisRateLimitStore {
-  constructor(redisUrl, fallbackStore) {
+  constructor(redisUrl, fallbackStore, { timeoutMs = 2500, failOpenToFallback = true } = {}) {
     this.url = new URL(redisUrl);
     this.fallback = fallbackStore || new MemoryRateLimitStore();
+    this.timeoutMs = timeoutMs;
+    this.failOpenToFallback = failOpenToFallback;
     this.prefix = 'drift:rl:';
   }
 
   _encodeResp(args) {
-    let out = `*${args.length}\r\n`;
+    const parts = [Buffer.from(`*${args.length}\r\n`, 'utf8')];
     for (const arg of args) {
-      const s = String(arg);
-      out += `$${Buffer.byteLength(s)}\r\n${s}\r\n`;
+      const data = Buffer.isBuffer(arg) ? arg : Buffer.from(String(arg), 'utf8');
+      parts.push(Buffer.from(`$${data.length}\r\n`, 'utf8'), data, Buffer.from('\r\n', 'utf8'));
     }
-    return out;
+    return Buffer.concat(parts);
+  }
+
+  _parseOne(buf, offset) {
+    const lineEnd = buf.indexOf('\r\n', offset);
+    if (lineEnd === -1) return null;
+    const prefix = String.fromCharCode(buf[offset]);
+    const line = buf.subarray(offset + 1, lineEnd).toString('utf8');
+    const next = lineEnd + 2;
+
+    if (prefix === '+') return { value: line, next, isError: false };
+    if (prefix === ':') {
+      const num = Number(line);
+      if (!Number.isFinite(num)) throw new Error('Malformed RESP2 integer');
+      return { value: num, next, isError: false };
+    }
+    if (prefix === '-') return { value: new Error(line), next, isError: true };
+    if (prefix === '$') {
+      const len = Number(line);
+      if (!Number.isInteger(len) || len < -1) throw new Error('Malformed RESP2 bulk length');
+      if (len === -1) return { value: null, next, isError: false };
+      if (buf.length < next + len + 2) return null;
+      if (buf[next + len] !== 0x0d || buf[next + len + 1] !== 0x0a) {
+        throw new Error('Malformed RESP2 bulk terminator');
+      }
+      return { value: buf.subarray(next, next + len).toString('utf8'), next: next + len + 2, isError: false };
+    }
+    throw new Error(`Malformed RESP2 response prefix: ${prefix}`);
   }
 
   _sendPipeline(commands) {
@@ -133,7 +162,7 @@ export class RedisRateLimitStore {
       const port = Number(this.url.port || 6379);
       const host = this.url.hostname;
       const socket = isTls
-        ? tls.connect({ host, port, servername: host, timeout: 2500 })
+        ? tls.connect({ host, port, servername: host, timeout: this.timeoutMs })
         : net.connect({ host, port });
 
       const allCmds = [];
@@ -146,55 +175,67 @@ export class RedisRateLimitStore {
       const skipCount = allCmds.length;
       allCmds.push(...commands);
 
-      let buf = '';
+      let buf = Buffer.alloc(0);
       const responses = [];
-      const timer = setTimeout(() => {
-        socket.destroy();
-        reject(new Error('Redis command timeout'));
-      }, 2500);
+      let settled = false;
 
-      socket.on('error', (err) => {
+      const finishErr = (err) => {
+        if (settled) return;
+        settled = true;
         clearTimeout(timer);
+        socket.destroy();
         reject(err);
+      };
+
+      const timer = setTimeout(() => finishErr(new Error('Redis command timeout')), this.timeoutMs);
+
+      socket.on('error', finishErr);
+      socket.on('close', () => {
+        if (!settled) finishErr(new Error('Redis connection closed before response completed'));
       });
 
       socket.on('connect', () => {
-        socket.write(allCmds.map((c) => this._encodeResp(c)).join(''));
+        socket.write(Buffer.concat(allCmds.map((c) => this._encodeResp(c))));
       });
 
       socket.on('data', (chunk) => {
-        buf += chunk.toString('utf8');
-        while (buf.includes('\r\n')) {
-          const end = buf.indexOf('\r\n');
-          const line = buf.slice(0, end);
-          buf = buf.slice(end + 2);
-          if (line.startsWith(':')) {
-            responses.push(Number(line.slice(1)));
-          } else if (line.startsWith('+')) {
-            responses.push(line.slice(1));
-          } else if (line.startsWith('-')) {
-            clearTimeout(timer);
-            socket.destroy();
-            return reject(new Error(line.slice(1)));
-          } else if (line.startsWith('$')) {
-            const len = Number(line.slice(1));
-            if (len === -1) responses.push(null);
-            else if (buf.length < len + 2) {
-              buf = `${line}\r\n${buf}`;
-              return;
-            } else {
-              responses.push(buf.slice(0, len));
-              buf = buf.slice(len + 2);
-            }
+        buf = Buffer.concat([buf, chunk]);
+        try {
+          while (responses.length < allCmds.length) {
+            const parsed = this._parseOne(buf, 0);
+            if (!parsed) return;
+            buf = buf.subarray(parsed.next);
+            if (parsed.isError) return finishErr(parsed.value);
+            responses.push(parsed.value);
           }
-          if (responses.length >= allCmds.length) {
-            clearTimeout(timer);
-            socket.end();
-            return resolve(responses.slice(skipCount));
-          }
+          settled = true;
+          clearTimeout(timer);
+          socket.end();
+          resolve(responses.slice(skipCount));
+        } catch (err) {
+          finishErr(err);
         }
       });
     });
+  }
+
+  async get(key) {
+    const [val] = await this._sendPipeline([['GET', key]]);
+    return val;
+  }
+
+  async set(key, value, ttlMs = null) {
+    if (ttlMs && ttlMs > 0) {
+      const [res] = await this._sendPipeline([['SET', key, value, 'PX', Math.ceil(ttlMs)]]);
+      return res;
+    }
+    const [res] = await this._sendPipeline([['SET', key, value]]);
+    return res;
+  }
+
+  async pttl(key) {
+    const [val] = await this._sendPipeline([['PTTL', key]]);
+    return val;
   }
 
   async consume(key, max, windowMs, { enableCooldown = true } = {}) {
@@ -255,7 +296,8 @@ export class RedisRateLimitStore {
         retryAfterSec: Math.max(1, Math.ceil(retryAfterMs / 1000)),
         cooldownActive: enableCooldown,
       };
-    } catch {
+    } catch (err) {
+      if (!this.failOpenToFallback) throw err;
       // Fail safely to local memory limiter rather than disabling rate limiting altogether
       return this.fallback.consume(key, max, windowMs, { enableCooldown });
     }
@@ -273,7 +315,8 @@ export class RedisRateLimitStore {
         };
       }
       return { allowed: true, retryAfterSec: 0, resetAt: Date.now() };
-    } catch {
+    } catch (err) {
+      if (!this.failOpenToFallback) throw err;
       return this.fallback.peekCooldown(key);
     }
   }

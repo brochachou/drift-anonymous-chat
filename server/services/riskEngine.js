@@ -14,11 +14,20 @@ export async function evaluateAndAct({ session, signal, source, eventType }) {
   let reviewStatus = 'auto_cleared';
 
   if (signal.riskLevel === 'medium') {
-    decision = 'monitor';
-    reviewStatus = 'auto_cleared';
     session.safety.warningCount += 1;
-    if (session.safety.riskLevel === 'low') {
-      session.safety.riskLevel = 'medium';
+    if (session.safety.warningCount >= 3) {
+      decision = 'pause';
+      reviewStatus = 'pending_review';
+      session.safety.riskLevel = 'high';
+      session.safety.paused = true;
+      session.safety.pausedReason =
+        'Repeated safety warnings triggered an automatic pause pending human review.';
+    } else {
+      decision = 'monitor';
+      reviewStatus = 'auto_cleared';
+      if (session.safety.riskLevel === 'low') {
+        session.safety.riskLevel = 'medium';
+      }
     }
   } else if (signal.riskLevel === 'high') {
     decision = 'pause';
@@ -62,7 +71,7 @@ export async function evaluateAndAct({ session, signal, source, eventType }) {
       console.error('[risk-engine] Failed to record safety event:', err.message);
     }
 
-    if (signal.riskLevel === 'high' || signal.riskLevel === 'critical') {
+    if (signal.riskLevel === 'high' || signal.riskLevel === 'critical' || decision === 'pause') {
       moderationCase = {
         caseId: `CAS-${crypto.randomBytes(6).toString('hex').toUpperCase()}`,
         eventReference: safetyEvent.eventId,
@@ -70,13 +79,15 @@ export async function evaluateAndAct({ session, signal, source, eventType }) {
         category: signal.childSafetySignal
           ? 'suspected_minor_or_grooming'
           : (signal.reasons && signal.reasons[0]) || 'safety_violation',
-        severity: signal.riskLevel,
+        severity: decision === 'pause' && signal.riskLevel === 'medium' ? 'high' : signal.riskLevel,
         status: signal.riskLevel === 'critical' ? 'escalated' : 'pending',
         assignedReviewer: '',
         action: decision,
         reviewNotes: signal.childSafetySignal
           ? 'Auto-escalated credible child-safety signal. No raw conversation transcript stored by default.'
-          : 'Auto-created from high-risk safety signal for human review.',
+          : decision === 'pause' && signal.riskLevel === 'medium'
+            ? 'Auto-paused after repeated medium-risk safety warnings.'
+            : 'Auto-created from high-risk safety signal for human review.',
         decisionHistory: [
           {
             timestamp: now,
