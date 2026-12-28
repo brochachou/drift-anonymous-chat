@@ -186,13 +186,22 @@ async function authenticateWithBruteForceGuard(req, res, allowedRoles) {
     return await authenticateAdminRequest(req, allowedRoles);
   } catch (err) {
     if (err.status === 401 || err.status === 403) {
-      await consumeRateLimit({
+      const failRl = await consumeRateLimit({
         prefix: 'admin_auth_fail:ip',
         identifier: ip,
         max: config.rateLimits.adminAuthFailPer15Min,
         windowMs: 15 * 60_000,
         enableCooldown: true,
       });
+      if (!failRl.allowed) {
+        res.setHeader('Retry-After', String(failRl.retryAfterSec));
+        const lockErr = new Error(
+          `Too many failed sign-in attempts. Try again in ${failRl.retryAfterSec}s.`
+        );
+        lockErr.status = 429;
+        lockErr.expose = true;
+        throw lockErr;
+      }
     }
     throw err;
   }

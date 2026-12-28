@@ -114,13 +114,17 @@ export async function validateAndApplyAssertion(session, assertionEnvelope) {
   const payload = assertionEnvelope?.payload;
   const signature = assertionEnvelope?.signature;
 
-  const reject = async (status, reason, providerRef = 'UNVERIFIED') => {
+  const reject = async (status, reason, providerRef = 'UNVERIFIED', { preservePending = false } = {}) => {
     session.ageAssurance.verified = false;
     session.ageAssurance.status = status;
     session.ageAssurance.lastFailureReason = reason;
-    sessionStore.removeFromQueues(session);
-    if (!session.safety.restricted) {
-      session.state = SESSION_STATES.PRE_VERIFICATION_QUEUED;
+    if (!preservePending) {
+      sessionStore.removeFromQueues(session);
+      session.ageAssurance.challengeNonce = null;
+      session.ageAssurance.challengeExpiresAtMs = null;
+      if (!session.safety.restricted) {
+        session.state = SESSION_STATES.PRE_VERIFICATION_QUEUED;
+      }
     }
 
     const event = {
@@ -138,13 +142,18 @@ export async function validateAndApplyAssertion(session, assertionEnvelope) {
     try {
       await store.recordAgeAssuranceEvent(event);
     } catch (err) {
-      console.error('[age-assurance] Failed to persist rejection event:', err.message);
+      console.error('[age-assurance] Failed to persist rejection event');
     }
     return { ok: false, status, reason, event };
   };
 
   if (!payload || typeof payload !== 'object' || typeof signature !== 'string') {
-    return reject('invalid_signature', 'Missing assertion payload or cryptographic signature.');
+    return reject(
+      'invalid_signature',
+      'Missing assertion payload or cryptographic signature.',
+      'UNVERIFIED',
+      { preservePending: session.state === SESSION_STATES.AGE_ASSURANCE_PENDING }
+    );
   }
 
   if (session.safety.restricted) {
