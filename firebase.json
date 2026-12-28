@@ -1,0 +1,8 @@
+{
+  "firestore": [
+    {
+      "database": "drift-chat-db",
+      "rules": "firestore.rules"
+    }
+  ]
+}

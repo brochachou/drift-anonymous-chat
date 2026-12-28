@@ -1,0 +1,134 @@
+{
+  "entities": {
+    "AdminProfile": {
+      "title": "Admin Profile",
+      "description": "Protected role record for authorized moderators and administrators authenticated via Firebase Auth.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128 },
+        "email": { "type": "string", "maxLength": 200 },
+        "displayName": { "type": "string", "maxLength": 120 },
+        "role": { "type": "string", "pattern": "^(admin|moderator|reviewer)$" },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "maxLength": 64 },
+        "lastLoginAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["uid", "email", "role", "active", "createdAt"]
+    },
+    "AgeAssuranceEvent": {
+      "title": "Age Assurance Event",
+      "description": "Minimized proof record of an anonymous session's age assurance verification. Never stores raw identity documents, face images, or biometric templates.",
+      "type": "object",
+      "properties": {
+        "eventId": { "type": "string", "maxLength": 100 },
+        "sessionReference": { "type": "string", "maxLength": 100 },
+        "providerReference": { "type": "string", "maxLength": 120 },
+        "adapterMode": { "type": "string", "maxLength": 40 },
+        "eligibilityStatus": { "type": "string", "pattern": "^(verified_adult|failed|expired|invalid_signature|session_mismatch)$" },
+        "verificationMethod": { "type": "string", "maxLength": 80 },
+        "assuranceLevel": { "type": "string", "maxLength": 40 },
+        "verifiedAt": { "type": "string", "maxLength": 64 },
+        "expiresAt": { "type": "string", "maxLength": 64 },
+        "signatureRef": { "type": "string", "maxLength": 128 }
+      },
+      "required": ["eventId", "sessionReference", "providerReference", "eligibilityStatus", "verificationMethod", "assuranceLevel", "verifiedAt"]
+    },
+    "SafetyEvent": {
+      "title": "Safety Event",
+      "description": "Minimized safety signal event recorded without storing full chat transcripts by default.",
+      "type": "object",
+      "properties": {
+        "eventId": { "type": "string", "maxLength": 100 },
+        "sessionReference": { "type": "string", "maxLength": 100 },
+        "eventType": { "type": "string", "maxLength": 80 },
+        "riskLevel": { "type": "string", "pattern": "^(low|medium|high|critical)$" },
+        "detectionSource": { "type": "string", "maxLength": 60 },
+        "decision": { "type": "string", "pattern": "^(continue|monitor|pause|disconnect_and_restrict)$" },
+        "reasons": { "type": "array" },
+        "timestamp": { "type": "string", "maxLength": 64 },
+        "reviewStatus": { "type": "string", "pattern": "^(auto_cleared|pending_review|reviewed|escalated)$" }
+      },
+      "required": ["eventId", "sessionReference", "eventType", "riskLevel", "detectionSource", "decision", "timestamp", "reviewStatus"]
+    },
+    "UserReport": {
+      "title": "User Report",
+      "description": "Safety report submitted by a session participant against a partner session.",
+      "type": "object",
+      "properties": {
+        "reportId": { "type": "string", "maxLength": 100 },
+        "reporterSessionReference": { "type": "string", "maxLength": 100 },
+        "reportedSessionReference": { "type": "string", "maxLength": 100 },
+        "category": { "type": "string", "maxLength": 80 },
+        "description": { "type": "string", "maxLength": 1000 },
+        "communicationMode": { "type": "string", "maxLength": 20 },
+        "status": { "type": "string", "pattern": "^(open|under_review|resolved|dismissed|escalated)$" },
+        "createdAt": { "type": "string", "maxLength": 64 },
+        "resolutionNote": { "type": "string", "maxLength": 500 },
+        "resolvedAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["reportId", "reporterSessionReference", "category", "status", "createdAt"]
+    },
+    "ModerationCase": {
+      "title": "Moderation Case",
+      "description": "Actionable moderation review case linked to a safety event or user report.",
+      "type": "object",
+      "properties": {
+        "caseId": { "type": "string", "maxLength": 100 },
+        "eventReference": { "type": "string", "maxLength": 100 },
+        "sessionReference": { "type": "string", "maxLength": 100 },
+        "category": { "type": "string", "maxLength": 80 },
+        "severity": { "type": "string", "pattern": "^(low|medium|high|critical)$" },
+        "status": { "type": "string", "pattern": "^(pending|in_review|escalated|closed)$" },
+        "assignedReviewer": { "type": "string", "maxLength": 200 },
+        "action": { "type": "string", "maxLength": 60 },
+        "reviewNotes": { "type": "string", "maxLength": 1500 },
+        "decisionHistory": { "type": "array" },
+        "createdAt": { "type": "string", "maxLength": 64 },
+        "updatedAt": { "type": "string", "maxLength": 64 },
+        "closedAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["caseId", "eventReference", "category", "severity", "status", "createdAt"]
+    },
+    "AuditEvent": {
+      "title": "Audit Event",
+      "description": "Append-only record of safety enforcement and administrative moderation actions.",
+      "type": "object",
+      "properties": {
+        "auditId": { "type": "string", "maxLength": 100 },
+        "actionType": { "type": "string", "maxLength": 100 },
+        "actorReference": { "type": "string", "maxLength": 200 },
+        "targetReference": { "type": "string", "maxLength": 120 },
+        "outcome": { "type": "string", "maxLength": 60 },
+        "summary": { "type": "string", "maxLength": 500 },
+        "timestamp": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["auditId", "actionType", "actorReference", "targetReference", "outcome", "timestamp"]
+    }
+  },
+  "firestore": {
+    "/admin_profiles/{uid}": {
+      "schema": "AdminProfile",
+      "description": "Authorized admin/moderator accounts managed server-side."
+    },
+    "/age_assurance_events/{eventId}": {
+      "schema": "AgeAssuranceEvent",
+      "description": "Minimized age-assurance assertion verification records."
+    },
+    "/safety_events/{eventId}": {
+      "schema": "SafetyEvent",
+      "description": "Real-time text/video/risk safety events."
+    },
+    "/user_reports/{reportId}": {
+      "schema": "UserReport",
+      "description": "User-submitted safety reports with minimal metadata."
+    },
+    "/moderation_cases/{caseId}": {
+      "schema": "ModerationCase",
+      "description": "Human moderation review cases and decisions."
+    },
+    "/audit_events/{auditId}": {
+      "schema": "AuditEvent",
+      "description": "Immutable audit trail of moderation and security actions."
+    }
+  }
+}

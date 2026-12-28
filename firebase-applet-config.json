@@ -1,0 +1,11 @@
+{
+  "apiKey": "AIzaSyDqwxxBrSPKUHTHIqLYgEbbOOL7QHx82e4",
+  "appId": "1:650171136715:web:1f916bf6d9559026dff94e",
+  "authDomain": "neon-lotus-q4flp.firebaseapp.com",
+  "messagingSenderId": "650171136715",
+  "projectId": "neon-lotus-q4flp",
+  "projectNumber": "650171136715",
+  "storageBucket": "neon-lotus-q4flp.firebasestorage.app",
+  "version": "2",
+  "firestoreDatabaseId": "drift-chat-db"
+}

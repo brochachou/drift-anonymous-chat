@@ -1,0 +1,70 @@
+rules_version = '2';
+
+// Assumed Data Model (matches ./firebase-blueprint.json):
+// - admin_profiles/{uid}: server-managed RBAC profile { uid, email, displayName, role, active, createdAt, lastLoginAt }
+// - age_assurance_events/{eventId}: minimized adult-eligibility proof metadata (no raw IDs, images, or biometrics)
+// - safety_events/{eventId}: automated safety risk events (no full raw chat transcripts)
+// - user_reports/{reportId}: user-submitted safety reports with minimal investigation metadata
+// - moderation_cases/{caseId}: human moderation review cases and decision history
+// - audit_events/{auditId}: append-only audit trail of safety and admin actions
+//
+// Access Matrix (Least Privilege — All Writes Server-Only via Admin SDK):
+// - admin_profiles/{uid}: get -> owner or isAdmin(); list -> isAdmin() (limit <= 100); write -> denied
+// - moderation_cases/{caseId}: get -> isAdmin(); list -> isAdmin() (limit <= 100); write -> denied
+// - age_assurance_events, safety_events, user_reports, audit_events: read/write -> denied to clients (served strictly via RBAC-verified backend Admin API)
+// - all other paths: denied by default
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isVerifiedGoogleUser() {
+      return isAuthenticated()
+        && request.auth.token.email_verified == true
+        && request.auth.token.firebase.sign_in_provider == 'google.com';
+    }
+
+    function isAdmin() {
+      return isVerifiedGoogleUser()
+        && request.auth.token.email == 'anshulmehra8@gmail.com';
+    }
+
+    match /admin_profiles/{uid} {
+      allow get: if isOwner(uid) || isAdmin();
+      allow list: if isAdmin() && request.query.limit <= 100;
+      allow create, update, delete: if false;
+    }
+
+    match /moderation_cases/{caseId} {
+      allow get: if isAdmin();
+      allow list: if isAdmin() && request.query.limit <= 100;
+      allow create, update, delete: if false;
+    }
+
+    match /age_assurance_events/{eventId} {
+      allow read, write: if false;
+    }
+
+    match /safety_events/{eventId} {
+      allow read, write: if false;
+    }
+
+    match /user_reports/{reportId} {
+      allow read, write: if false;
+    }
+
+    match /audit_events/{auditId} {
+      allow read, write: if false;
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
